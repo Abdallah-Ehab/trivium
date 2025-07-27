@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
 import 'package:scratch_clone/node_feature/data/variable_related_nodes/get_variable_node.dart';
 
 class GetVariableNodeWidget extends StatefulWidget {

@@ -43,6 +43,26 @@ abstract class UIButtonElement extends UIElement with ChangeNotifier {
     notifyListeners();
   }
 
+  void setEntityName(String name){
+    entityName = name;
+    notifyListeners();
+  }
+
+  void setColor(Color color){
+    this.color = color;
+    notifyListeners();
+  }
+
+  void setVariableName(String name){
+    variableName = name;
+    notifyListeners();
+  }
+
+  void setLabel(String label){
+    this.label = label;
+    notifyListeners();
+  }
+
   @override
   Widget buildUIElementController(); // Each subclass should implement this
 

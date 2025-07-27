@@ -269,7 +269,7 @@ class _ControlPanelState extends State<ControlPanel> {
                         return CheckboxListTile(
                           checkColor: Colors.white,
                           fillColor:
-                              MaterialStateProperty.resolveWith<Color>((states) {
+                              WidgetStateProperty.resolveWith<Color>((states) {
                             return Colors.transparent;
                           }),
                           side: const BorderSide(color: Colors.white, width: 2.0),

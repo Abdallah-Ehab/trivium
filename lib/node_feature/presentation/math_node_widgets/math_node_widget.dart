@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
-import 'package:scratch_clone/node_feature/data/node_model.dart';
 import 'package:scratch_clone/node_feature/data/node_types.dart';
 
 class MathNodeWidget extends StatelessWidget {

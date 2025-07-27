@@ -1,4 +1,8 @@
-import 'dart:ui';
+import 'dart:developer';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 
 
@@ -7,7 +11,8 @@ class CameraEntity extends Entity {
   Size viewportSize = Size.zero;
   bool isActive;
   bool isEditorCamera;
-  
+  ui.Image? backgroundImage;
+  String? backgroundImagePath;
   CameraEntity({
     super.tag = 'camera',
     required super.name,
@@ -18,11 +23,13 @@ class CameraEntity extends Entity {
     super.layerNumber,
     this.zoom = 1.0,
     this.isEditorCamera = true,
-    this.isActive = false
+    this.isActive = false,
+    this.backgroundImage,
+    this.backgroundImagePath
   });
 
-  factory CameraEntity.fromJson(Map<String, dynamic> json) {
-    return CameraEntity(
+   factory CameraEntity.fromJson(Map<String, dynamic> json) {
+    final camera = CameraEntity(
       tag: json['tag'] as String,
       name: json['name'] as String,
       position: Entity.offsetFromJson(json['position'] as Map<String, dynamic>),
@@ -32,8 +39,35 @@ class CameraEntity extends Entity {
       layerNumber: json['layerNumber'] as int? ?? 0,
       zoom: (json['zoom'] as num?)?.toDouble() ?? 1.0,
       isEditorCamera: json['isEditorCamera'] as bool? ?? true,
+      backgroundImagePath: json['backgroundImagePath'] as String?,
     );
+    
+    // Load background image if path exists
+    if (camera.backgroundImagePath != null) {
+      camera._loadBackgroundImageFromPath(camera.backgroundImagePath!);
+    }
+    
+    return camera;
   }
+
+  void setBackgroundImage(ui.Image image){
+    backgroundImage = image;
+    notifyListeners();
+  }
+
+  Future<void> _loadBackgroundImageFromPath(String path) async {
+    try {
+      final ByteData data = await rootBundle.load(path);
+      final Uint8List bytes = data.buffer.asUint8List();
+      final ui.Codec codec = await ui.instantiateImageCodec(bytes);
+      final ui.FrameInfo frameInfo = await codec.getNextFrame();
+      backgroundImage = frameInfo.image;
+      notifyListeners();
+    } catch (e) {
+      log('Failed to load background image: $e');
+    }
+  }
+
 
   @override
   Map<String, dynamic> toJson() {
@@ -131,67 +165,77 @@ class CameraEntity extends Entity {
 
 
 
+class CameraBackgroundPainter extends CustomPainter {
+  final CameraEntity camera;
+  final Size viewportSize;
 
-// class GameCamera extends ChangeNotifier {
-//   Offset _position = Offset.zero;
-//   double _zoom = 1.0;
-//   Size _viewportSize = Size.zero;
+  CameraBackgroundPainter({
+    required this.camera,
+    required this.viewportSize,
+  });
 
-//   Offset get position => _position;
-//   double get zoom => _zoom;
-//   Size get viewportSize => _viewportSize;
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Fill with white background first (fallback)
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, size.height),
+      Paint()..color = Colors.transparent,
+    );
 
-//   void setViewportSize(Size size) {
-//     _viewportSize = size;
-//     notifyListeners();
-//   }
+    // Draw background image if available
+    if (camera.backgroundImage != null) {
+      final image = camera.backgroundImage!;
+      
+     
+      final imageAspectRatio = image.width / image.height;
+      final viewportAspectRatio = viewportSize.width / viewportSize.height;
+      
+      // Scale to fill the entire viewport
+      double scaleX, scaleY;
+      if (imageAspectRatio > viewportAspectRatio) {
+        // Image is wider than viewport - scale by height
+        scaleY = viewportSize.height;
+        scaleX = scaleY * imageAspectRatio;
+      } else {
+        // Image is taller than viewport - scale by width
+        scaleX = viewportSize.width;
+        scaleY = scaleX / imageAspectRatio;
+      }
+      
+      // Center the image in the viewport
+      final offsetX = (viewportSize.width - scaleX) / 2;
+      final offsetY = (viewportSize.height - scaleY) / 2;
+      
+      // Source rectangle (entire image)
+      final srcRect = Rect.fromLTWH(
+        0,
+        0,
+        image.width.toDouble(),
+        image.height.toDouble(),
+      );
+      
+      // Destination rectangle (scaled and centered in viewport)
+      final dstRect = Rect.fromLTWH(
+        offsetX,
+        offsetY,
+        scaleX,
+        scaleY,
+      );
+      
+      // Draw the background image
+      canvas.drawImageRect(
+        image,
+        srcRect,
+        dstRect,
+        Paint()..filterQuality = FilterQuality.low, // Use low for pixel art, high for photos
+      );
+    }
+  }
 
-//   void pan(Offset delta) {
-//     _position += delta;
-//     notifyListeners();
-//   }
-
-//   void setZoom(double newZoom) {
-//     _zoom = newZoom.clamp(0.1, 5.0);
-//     notifyListeners();
-//   }
-
-//   void zoomAt(Offset point, double delta) {
-//     final newZoom = (_zoom * delta).clamp(0.1, 5.0);
-//     final zoomFactor = newZoom / _zoom;
-//     _position = point - (point - _position) * zoomFactor;
-//     _zoom = newZoom;
-//     notifyListeners();
-//   }
-
-//   // Convert screen coordinates to world coordinates
-//   Offset screenToWorld(Offset screenPoint) {
-//     return (screenPoint / _zoom) + _position;
-//   }
-
-//   // Convert world coordinates to screen coordinates
-//   Offset worldToScreen(Offset worldPoint) {
-//     return (worldPoint - _position) * _zoom;
-//   }
-
-//   // Check if a world rectangle is visible in the viewport
-//   bool isRectVisible(Rect worldRect) {
-//     final viewportRect = Rect.fromLTWH(
-//       _position.dx,
-//       _position.dy,
-//       _viewportSize.width / _zoom,
-//       _viewportSize.height / _zoom,
-//     );
-//     return viewportRect.overlaps(worldRect);
-//   }
-
-//   // Get the world bounds visible in the viewport
-//   Rect getVisibleWorldBounds() {
-//     return Rect.fromLTWH(
-//       _position.dx,
-//       _position.dy,
-//       _viewportSize.width / _zoom,
-//       _viewportSize.height / _zoom,
-//     );
-//   }
-// }
+  @override
+  bool shouldRepaint(covariant CameraBackgroundPainter oldDelegate) {
+    return camera != oldDelegate.camera ||
+        viewportSize != oldDelegate.viewportSize ||
+        camera.backgroundImage != oldDelegate.camera.backgroundImage;
+  }
+}

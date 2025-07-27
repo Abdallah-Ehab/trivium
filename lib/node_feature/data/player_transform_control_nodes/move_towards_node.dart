@@ -1,4 +1,3 @@
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -46,13 +45,6 @@ class MoveTowardsNode extends InputNodeWithValue{
         isLeft: true,
         ownerNode: this,
       ), // targetY
-      ValueConnectionPoint(
-        position: Offset.zero,
-        width: 30,
-        valueIndex: 2,
-        isLeft: true,
-        ownerNode: this,
-      ), // speed (optional)
     ];
   }
 

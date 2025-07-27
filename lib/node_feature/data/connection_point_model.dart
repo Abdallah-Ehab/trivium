@@ -10,7 +10,6 @@ import 'package:scratch_clone/node_feature/data/node_model.dart';
 import 'package:scratch_clone/node_feature/data/node_types.dart';
 import 'package:scratch_clone/node_feature/domain/connection_provider.dart';
 import 'package:scratch_clone/node_feature/presentation/connection_point_widget.dart';
-import 'package:scratch_clone/node_feature/presentation/node_workspace_test.dart';
 import 'package:scratch_clone/save_load_project_feature.dart/json_helpers.dart';
 import 'package:uuid/uuid.dart';
 

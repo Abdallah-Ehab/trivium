@@ -123,10 +123,10 @@ class _ButtonConfigDialogState extends State<ButtonConfigDialog> {
       return;
     }
 
-    widget.buttonElement.entityName = entityName;
-    widget.buttonElement.variableName = variableName;
-    widget.buttonElement.label = label;
-    widget.buttonElement.color = selectedColor;
+    widget.buttonElement.setEntityName(entityName);
+    widget.buttonElement.setVariableName(variableName);
+    widget.buttonElement.setLabel(label);
+    widget.buttonElement.setColor(selectedColor);
     Navigator.pop(context);
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/animation_feature/data/animation_controller_component.dart';
 import 'package:scratch_clone/core/ui_widgets/pixelated_buttons.dart';
+import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 
 class AddAnimationTransitionDialog extends StatefulWidget {
@@ -154,7 +155,7 @@ class _AddAnimationTransitionDialogState
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
                         decoration: const InputDecoration(
-                          labelText: 'Entity Variable',
+                          labelText: 'Variable',
                           labelStyle: TextStyle(
                             fontFamily: 'PressStart2P',
                             fontSize: 10,
@@ -173,12 +174,7 @@ class _AddAnimationTransitionDialogState
                         value: selectedVariable.isNotEmpty
                             ? selectedVariable
                             : null,
-                        items: entity.variables.keys.map((varName) {
-                          return DropdownMenuItem(
-                            value: varName,
-                            child: Text(varName),
-                          );
-                        }).toList(),
+                        items: _buildVariableDropdownItems(entity, entityManager),
                         onChanged: (value) =>
                             setState(() => selectedVariable = value ?? ''),
                       ),
@@ -295,3 +291,73 @@ class _AddAnimationTransitionDialogState
   }
 }
 
+List<DropdownMenuItem<String>> _buildVariableDropdownItems(Entity entity, EntityManager entityManager) {
+    final List<DropdownMenuItem<String>> items = [];
+    
+    // Add entity variables with "Entity: " prefix
+    for (String varName in entity.variables.keys) {
+      items.add(
+        DropdownMenuItem(
+          value: varName,
+          child: SizedBox(
+            width: 200,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.circle,
+                  size: 8,
+                  color: Colors.blue,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Entity: $varName',
+                    style: const TextStyle(
+                      fontFamily: 'PressStart2P',
+                      fontSize: 10,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      
+    }
+    
+    // Add entityManager variables with "Global: " prefix
+    for (String varName in entityManager.globalVariables.keys) {
+      items.add(
+        DropdownMenuItem(
+          value: 'global:$varName', // Prefix to distinguish from entity variables
+          child: SizedBox(
+            width: 200,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.public,
+                  size: 8,
+                  color: Colors.green,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Global: $varName',
+                    style: const TextStyle(
+                      fontFamily: 'PressStart2P',
+                      fontSize: 10,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    
+    return items;
+  }

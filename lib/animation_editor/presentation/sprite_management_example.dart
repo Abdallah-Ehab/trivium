@@ -8,156 +8,6 @@ import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 
 
 
-// class DrawingFrame {
-//   List<Offset> points;
-//   Paint paintSettings;
-
-//   DrawingFrame({required this.points, required this.paintSettings});
-// }
-
-// class AnimationFramePainter extends CustomPainter {
-//   final List<DrawingFrame> frames;
-//   final ui.Image? backgroundImage;
-
-//   AnimationFramePainter({required this.frames, this.backgroundImage});
-
-//   @override
-//   void paint(Canvas canvas, Size size) {
-//     // Draw background image if exists
-//     if (backgroundImage != null) {
-//       canvas.drawImage(backgroundImage!, Offset.zero, Paint());
-//     }
-
-//     // Draw all frames
-//     for (var frame in frames) {
-//       if (frame.points.isNotEmpty) {
-//         for (int i = 0; i < frame.points.length - 1; i++) {
-//           if (frame.points[i] != Offset.zero && frame.points[i + 1] != Offset.zero) {
-//             canvas.drawLine(frame.points[i], frame.points[i + 1], frame.paintSettings);
-//           }
-//         }
-//       }
-//     }
-//   }
-
-//   @override
-//   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
-// }
-
-// // Widget for drawing with save capability
-// class DrawingCanvas extends StatefulWidget {
-//   final Function(Uint8List) onFrameSaved;
-
-//   const DrawingCanvas({Key? key, required this.onFrameSaved}) : super(key: key);
-
-//   @override
-//   _DrawingCanvasState createState() => _DrawingCanvasState();
-// }
-
-// class _DrawingCanvasState extends State<DrawingCanvas> {
-//   final GlobalKey _canvasKey = GlobalKey();
-//   List<DrawingFrame> frames = [];
-//   List<Offset> currentPoints = [];
-
-//   Paint get currentPaint => Paint()
-//     ..color = Colors.black
-//     ..strokeCap = StrokeCap.round
-//     ..strokeWidth = 3.0;
-
-//   // Method to save canvas as image
-//   Future<void> saveCanvasAsImage() async {
-//     try {
-//       RenderRepaintBoundary boundary =
-//           _canvasKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
-
-//       ui.Image image = await boundary.toImage(pixelRatio: 3.0);
-//       ByteData? byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-
-//       if (byteData != null) {
-//         Uint8List pngBytes = byteData.buffer.asUint8List();
-//         widget.onFrameSaved(pngBytes);
-
-//         // Optional: Save to device storage
-//         await _saveToFile(pngBytes);
-//       }
-//     } catch (e) {
-//       print('Error saving canvas: $e');
-//     }
-//   }
-
-//   Future<void> _saveToFile(Uint8List bytes) async {
-//     try {
-//       final directory = await getApplicationDocumentsDirectory();
-//       final file = File('${directory.path}/frame_${DateTime.now().millisecondsSinceEpoch}.png');
-//       await file.writeAsBytes(bytes);
-//       print('Frame saved to: ${file.path}');
-//     } catch (e) {
-//       print('Error saving file: $e');
-//     }
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Column(
-//       children: [
-//         Expanded(
-//           child: RepaintBoundary(
-//             key: _canvasKey,
-//             child: Container(
-//               width: double.infinity,
-//               height: double.infinity,
-//               color: Colors.white,
-//               child: GestureDetector(
-//                 onPanUpdate: (details) {
-//                   setState(() {
-//                     currentPoints.add(details.localPosition);
-//                   });
-//                 },
-//                 onPanEnd: (details) {
-//                   frames.add(DrawingFrame(
-//                     points: List.from(currentPoints),
-//                     paintSettings: Paint()
-//                       ..color = currentPaint.color
-//                       ..strokeWidth = currentPaint.strokeWidth
-//                       ..strokeCap = currentPaint.strokeCap,
-//                   ));
-//                   currentPoints.clear();
-//                 },
-//                 child: CustomPaint(
-//                   painter: AnimationFramePainter(frames: frames),
-//                   size: Size.infinite,
-//                 ),
-//               ),
-//             ),
-//           ),
-//         ),
-//         Padding(
-//           padding: const EdgeInsets.all(8.0),
-//           child: Row(
-//             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-//             children: [
-//               ElevatedButton(
-//                 onPressed: saveCanvasAsImage,
-//                 child: Text('Save Frame'),
-//               ),
-//               ElevatedButton(
-//                 onPressed: () {
-//                   setState(() {
-//                     frames.clear();
-//                     currentPoints.clear();
-//                   });
-//                 },
-//                 child: Text('Clear'),
-//               ),
-//             ],
-//           ),
-//         ),
-//       ],
-//     );
-//   }
-// }
-
-// Solution 2: Sprite Sheet Slicer
 class SpriteSheetSlicer extends StatefulWidget {
   final ui.Image spriteSheet;
   final void Function(List<ui.Image>) onSpritesExtracted;
@@ -188,7 +38,7 @@ class SpriteSheetSlicerState extends State<SpriteSheetSlicer> {
 
   final TextEditingController _startSpriteController = TextEditingController();
   final TextEditingController _endSpriteController = TextEditingController();
-  final TextEditingController _colorTextController = TextEditingController();
+  // final TextEditingController _colorTextController = TextEditingController();
   @override
   void initState() {
     SystemChrome.setPreferredOrientations([
@@ -197,7 +47,7 @@ class SpriteSheetSlicerState extends State<SpriteSheetSlicer> {
     ]);
     _startSpriteController.text = startSprite.toString();
     _endSpriteController.text = endSprite.toString();
-    _colorTextController.text = Colors.pink.toHexString();
+    // _colorTextController.text = Colors.pink.toHexString();
     super.initState();
   }
 
@@ -205,7 +55,7 @@ class SpriteSheetSlicerState extends State<SpriteSheetSlicer> {
   void dispose() {
     _startSpriteController.dispose();
     _endSpriteController.dispose();
-    _colorTextController.dispose();
+    // _colorTextController.dispose();
     super.dispose();
   }
 
@@ -424,7 +274,7 @@ class SpriteSheetSlicerState extends State<SpriteSheetSlicer> {
                           ),
                           Expanded(
                             child: GestureDetector(
-                              onTap: () => _showColorPicker(),
+                              onTap: () => _showColorPicker(context),
                               child: Container(
                                 height: 40,
                                 decoration: BoxDecoration(
@@ -526,7 +376,8 @@ class SpriteSheetSlicerState extends State<SpriteSheetSlicer> {
   Future<Color?> showColorPickerDialog(
       BuildContext context, Color initialColor) {
     Color selectedColor = initialColor;
-
+    final TextEditingController localController = TextEditingController();
+    localController.text = initialColor.toHexString();
     return showDialog<Color>(
       context: context,
       builder: (context) {
@@ -536,7 +387,7 @@ class SpriteSheetSlicerState extends State<SpriteSheetSlicer> {
             child: ColorPicker(
               
               hexInputBar: true,
-              hexInputController: _colorTextController,
+              hexInputController: localController,
               onColorChanged: (color) {
                 selectedColor = color;
               },
@@ -558,7 +409,7 @@ class SpriteSheetSlicerState extends State<SpriteSheetSlicer> {
     );
   }
 
-  void _showColorPicker() async {
+  void _showColorPicker(BuildContext context) async {
     Color? newColor = await showColorPickerDialog(context, keyColor);
     if (newColor != null) {
       setState(() {
@@ -583,7 +434,7 @@ class SpriteSheetSlicerState extends State<SpriteSheetSlicer> {
           double y = offsetY + row * (spriteHeight + spacing);
           
           // Use precise coordinates without rounding prematurely
-          ui.Image sprite = await _cropImagePrecise(
+          ui.Image sprite = await _cropImage(
             widget.spriteSheet,
             x,
             y,
@@ -605,7 +456,7 @@ class SpriteSheetSlicerState extends State<SpriteSheetSlicer> {
     widget.onSpritesExtracted(sprites);
   }
 
-  Future<ui.Image> _cropImagePrecise(
+  Future<ui.Image> _cropImage(
       ui.Image image, double x, double y, double width, double height) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
@@ -622,7 +473,7 @@ class SpriteSheetSlicerState extends State<SpriteSheetSlicer> {
     canvas.drawImageRect(image, srcRect, dstRect, paint);
 
     final picture = recorder.endRecording();
-    // Use ceil to ensure we don't lose pixels
+  
     return await picture.toImage(width.ceil(), height.ceil());
   }
 

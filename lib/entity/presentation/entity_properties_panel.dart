@@ -1,10 +1,21 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:provider/provider.dart';
+import 'package:scratch_clone/camera_feature/data/camera_entity.dart';
+import 'package:scratch_clone/core/ui_widgets/pixelated_buttons.dart';
 import 'package:scratch_clone/core/ui_widgets/pixelated_slider.dart';
 import 'package:scratch_clone/core/ui_widgets/pixelated_text_form_field.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/light_entity.dart';
+
+import 'dart:ui' as ui;
+
+import 'package:image/image.dart' as img;
+
 
 class EntityPropertiesWidget extends StatefulWidget {
   final Entity entity;
@@ -274,7 +285,40 @@ class EntityPropertiesWidgetState extends State<EntityPropertiesWidget> {
                           );
                         }),
                       ),
-                      if (entity is LightEntity) ...[
+                      if(entity is CameraEntity)...[
+                       const SizedBox(height: 16),
+                       const Text(
+                          'Background',
+                          style: TextStyle(
+                            fontFamily: 'PressStart2P',
+                            fontSize: 12,
+                            color: Colors.black,
+                          ),
+                        ),
+                        PixelArtButton(text: 'background', callback: ()async{
+                          final result = await FilePicker.platform.pickFiles(type: FileType.image,allowMultiple: false);
+                          if (result == null || result.files.isEmpty) return;
+                          final bytes = await File(result.paths.first!).readAsBytes();
+                          final decoded = img.decodeImage(bytes);
+                            if (decoded == null) return;
+
+                            final resized = img.copyResize(decoded,
+                                width: 140, height: 140);
+                            final pngBytes = img.encodePng(resized);
+
+                        
+
+                            // Convert to ui.Image
+                            final codec = await ui.instantiateImageCodec(
+                                Uint8List.fromList(pngBytes));
+                            final frameInfo = await codec.getNextFrame();
+                            final image = frameInfo.image;
+                            entity.setBackgroundImage(image);
+                            
+                        }, fontsize: 12)
+
+                      ]
+                      ,if (entity is LightEntity) ...[
                         const SizedBox(height: 16),
                         const Text(
                           'Light Properties',

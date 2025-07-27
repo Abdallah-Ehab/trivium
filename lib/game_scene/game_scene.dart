@@ -31,7 +31,7 @@ class _GameSceneState extends State<GameScene> {
   @override
   Widget build(BuildContext context) {
     final entityManager = context.read<EntityManager>();
-    final gameError = context.read<EntityManager>();
+    final gameError = context.read<GameErrorManager>();
     return ChangeNotifierProvider.value(
       value: gameError,
       child:
@@ -44,6 +44,7 @@ class _GameSceneState extends State<GameScene> {
           });
         }
         return Scaffold(
+          resizeToAvoidBottomInset: false,
           backgroundColor: Colors.black,
           appBar: AppBar(
             iconTheme: const IconThemeData(color: Colors.white),
@@ -51,75 +52,86 @@ class _GameSceneState extends State<GameScene> {
             backgroundColor: Colors.transparent,
             foregroundColor: Colors.transparent,
           ),
-          drawer: Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                CreateEntityButton(),
-                SizedBox(
-                  height: 20,
+          drawer: Drawer(
+            backgroundColor: Colors.transparent,
+            child: SafeArea(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.of(context).viewInsets.bottom,
                 ),
-                AddToPrefabsButton(),
-                SizedBox(
-                  height: 20,
-                ),
-                AddComponentButton(),
-                SizedBox(
-                  height: 20,
-                ),
-                AddUIElementButton(),
-                SizedBox(
-                  height: 20,
-                ),
-                AddGlobalVariableButton(),
-                SizedBox(height: 20),
-                ChangeNotifierProvider.value(
-                  value: entityManager,
-                  child: Consumer<EntityManager>(
-                    builder: (context, entityManager, child) => buildPrefabs(
-                      title: "Prefabs",
-                      prefabs: entityManager.prefabs,
-                      isExpanded: isPrefabExpanded,
-                      onToggle: () => setState(() {
-                        isPrefabExpanded = !isPrefabExpanded;
-                      }),
-                    ),
+                child: Padding(
+                  padding: const EdgeInsets.all(12.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    children: [
+                      CreateEntityButton(),
+                      SizedBox(
+                        height: 20,
+                      ),
+                      AddToPrefabsButton(),
+                      SizedBox(
+                        height: 20,
+                      ),
+                      AddComponentButton(),
+                      SizedBox(
+                        height: 20,
+                      ),
+                      AddUIElementButton(),
+                      SizedBox(
+                        height: 20,
+                      ),
+                      AddGlobalVariableButton(),
+                      SizedBox(height: 20),
+                      ChangeNotifierProvider.value(
+                        value: entityManager,
+                        child: Consumer<EntityManager>(
+                          builder: (context, entityManager, child) =>
+                              buildPrefabs(
+                            title: "Prefabs",
+                            prefabs: entityManager.prefabs,
+                            isExpanded: isPrefabExpanded,
+                            onToggle: () => setState(() {
+                              isPrefabExpanded = !isPrefabExpanded;
+                            }),
+                          ),
+                        ),
+                      ),
+                      ChangeNotifierProvider.value(
+                        value: entityManager,
+                        child: Consumer<EntityManager>(
+                          builder: (context, value, child) {
+                            return buildGlobalVariables(
+                                title: 'glolab variables',
+                                variables: entityManager.globalVariables,
+                                isExpanded: isGlobalVariablesExpanded,
+                                onToggle: () => setState(() {
+                                      isGlobalVariablesExpanded =
+                                          !isGlobalVariablesExpanded;
+                                    }));
+                          },
+                        ),
+                      ),
+                      // Spacer(),
+                      PixelArtButton(
+                          text: "log out",
+                          callback: () {
+                            context.read<AuthCubit>().signOut();
+                            Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => LoginScreen(),
+                                ));
+                          },
+                          fontsize: 12),
+                      SizedBox(
+                        height: 20,
+                      ),
+                      SaveGameButton()
+                    ],
                   ),
                 ),
-                ChangeNotifierProvider.value(
-                  value: entityManager,
-                  child: Consumer<EntityManager>(
-                    builder: (context, value, child) {
-                      return buildGlobalVariables(
-                          title: 'glolab variables',
-                          variables: entityManager.globalVariables,
-                          isExpanded: isGlobalVariablesExpanded,
-                          onToggle: () => setState(() {
-                                isGlobalVariablesExpanded =
-                                    !isGlobalVariablesExpanded;
-                              }));
-                    },
-                  ),
-                ),
-                Spacer(),
-                PixelArtButton(
-                    text: "log out",
-                    callback: () {
-                      context.read<AuthCubit>().signOut();
-                      Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => LoginScreen(),
-                          ));
-                    },
-                    fontsize: 12),
-                SizedBox(
-                  height: 20,
-                ),
-                SaveGameButton()
-              ],
+              ),
             ),
           ),
           body: Column(children: [

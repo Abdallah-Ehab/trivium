@@ -1,8 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:scratch_clone/entity/data/entity.dart';
-import 'package:scratch_clone/entity/data/entity_manager.dart';
-import 'package:scratch_clone/game_state/game_state.dart';
 import 'package:scratch_clone/ui_element/ui_button/presentation/add_ui_element_button.dart';
 import 'package:scratch_clone/ui_element/ui_button/presentation/text_config_dialog.dart';
 import 'package:scratch_clone/ui_element/ui_button/presentation/ui_text_element_widget.dart';

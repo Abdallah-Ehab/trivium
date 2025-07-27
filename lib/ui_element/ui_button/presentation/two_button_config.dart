@@ -14,7 +14,9 @@ class TwoButtonConfigWidget extends StatelessWidget {
 }
 
 class TwoButtonConfiguration extends UIElement {
-  TwoButtonConfiguration({super.alignment = Alignment.centerRight})
+  HoldButton holdButton1 = HoldButton();
+  HoldButton holdButton2 = HoldButton();
+  TwoButtonConfiguration({super.alignment = Alignment.centerRight,})
       : super(
 
           type: UIElementType.twoButtons,
@@ -32,11 +34,11 @@ class TwoButtonConfiguration extends UIElement {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          HoldButton().buildWidget(),
+          holdButton1.buildWidget(),
           SizedBox(
             width: 50,
           ),
-          HoldButton().buildWidget(),
+          holdButton2.buildWidget(),
         ],
       ),
     );

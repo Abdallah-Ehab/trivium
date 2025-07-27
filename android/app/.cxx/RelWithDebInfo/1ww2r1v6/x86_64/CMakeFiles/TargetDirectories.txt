@@ -1,0 +1,2 @@
+D:/abdallah_stuff/abdallah_projects/scratch_clone/android/app/.cxx/RelWithDebInfo/1ww2r1v6/x86_64/CMakeFiles/edit_cache.dir
+D:/abdallah_stuff/abdallah_projects/scratch_clone/android/app/.cxx/RelWithDebInfo/1ww2r1v6/x86_64/CMakeFiles/rebuild_cache.dir

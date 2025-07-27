@@ -4,6 +4,9 @@ import 'package:scratch_clone/ui_element/ui_button/presentation/add_ui_element_b
 import 'package:scratch_clone/ui_element/ui_element.dart';
 
 class ThreeButtonConfiguration extends UIElement {
+  HoldButton holdButton1 = HoldButton();
+  HoldButton holdButton2 = HoldButton();
+  HoldButton holdButton3 = HoldButton();
   ThreeButtonConfiguration({super.alignment= Alignment.bottomRight})
       : super(
           
@@ -23,14 +26,14 @@ class ThreeButtonConfiguration extends UIElement {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          HoldButton().buildWidget(), // Top button
+          holdButton1.buildWidget(), // Top button
           const SizedBox(height: 8),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              HoldButton().buildWidget(), // Left
+              holdButton2.buildWidget(), // Left
               const SizedBox(width: 40),
-              HoldButton().buildWidget(), // Right
+              holdButton3.buildWidget(), // Right
             ],
           ),
         ],

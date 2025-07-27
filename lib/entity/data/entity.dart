@@ -75,12 +75,12 @@ abstract class Entity with ChangeNotifier {
   }
 
   void setFlipX(bool flip){
-    this.isFlippedX = flip;
+    isFlippedX = flip;
     notifyListeners();
   }
 
   void setFlipY(bool flip){
-    this.isFlippedY = flip;
+    isFlippedY = flip;
     notifyListeners();
   }
 

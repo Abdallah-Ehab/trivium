@@ -96,6 +96,7 @@ class JoyStickElement extends UIElement with ChangeNotifier {
     return MyJoyStickWidget(joyStickElement: this);
   }
 
+  @override
   Map<String, dynamic> toJson() {
     return {
       'type': type.toString(),

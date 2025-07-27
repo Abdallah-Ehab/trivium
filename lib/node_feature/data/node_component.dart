@@ -184,7 +184,7 @@ class NodeComponent extends Component {
       }
     }
 
-    // Check if current node is still in progress
+    // Check if current node is still in progress for wait nodes
     if (result is Result<bool> &&
         result.result == false &&
         (_current is WaitForNode || _current is MoveForSecondsNode || _current is MoveTowardsNode)) {
@@ -224,7 +224,7 @@ class NodeComponent extends Component {
 
   @override
   NodeComponent copy() {
-    // Step 1: Copy all nodes (new UUIDs, connections lost)
+    // Step 1: Copy all nodes 
     final copiedNodes = workspaceNodes.map((node) => node.copy()).toList();
 
     // Step 2: Restore connections using index-matching

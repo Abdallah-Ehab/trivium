@@ -57,7 +57,9 @@ class AnimationTrackControlPanel extends StatelessWidget {
                                 }).toList(),
                                 onChanged: (selected) {
                                   if (selected == null ||
-                                      selected == currentTrack.name) return;
+                                      selected == currentTrack.name) {
+                                    return;
+                                  }
                                   final newTrack =
                                       animComp.animationTracks[selected]!;
       

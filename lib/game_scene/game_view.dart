@@ -1,19 +1,12 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:scratch_clone/animation_editor/data/sketch_model.dart';
-import 'package:scratch_clone/animation_feature/data/animation_controller_component.dart';
-import 'package:scratch_clone/animation_feature/data/animation_track.dart';
 import 'package:scratch_clone/camera_feature/data/camera_entity.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
-import 'package:scratch_clone/entity/data/light_entity.dart';
 import 'package:scratch_clone/entity/presentation/entity_renderer.dart';
 import 'package:scratch_clone/game_state/game_state.dart';
-import 'package:scratch_clone/physics_feature/data/collider_component.dart';
-import 'package:scratch_clone/physics_feature/presentation/collider_widget.dart';
+
 
 
 
@@ -53,10 +46,10 @@ class _GameViewState extends State<GameView> {
         builder: (context, constraints) {
           final viewportSize =
               Size(constraints.maxWidth, constraints.maxHeight);
+          final gameScreenSize = Size(camera.width, camera.height);
 
-          // Update camera viewport size
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            camera.setViewportSize(viewportSize);
+            camera.setViewportSize(gameScreenSize);
           });
 
           return GestureDetector(
@@ -72,15 +65,14 @@ class _GameViewState extends State<GameView> {
                 }
                 camera.pan(-details.focalPointDelta / camera.zoom);
               } else if (details.pointerCount == 2) {
-                // Two fingers - zoom
-                camera.zoomAt(details.localFocalPoint, details.scale);
+                camera.setZoom(details.scale);
               }
             },
             child: Consumer<CameraEntity>(
               builder: (context, camera, child) {
                 return Container(
-                  width: viewportSize.width,
-                  height: viewportSize.height,
+                  width: gameScreenSize.width,
+                  height: gameScreenSize.height,
                   decoration: BoxDecoration(
                     border: Border.all(color: Colors.red, width: 2),
                     color: Colors.transparent,
@@ -88,19 +80,27 @@ class _GameViewState extends State<GameView> {
                   child: ClipRect(
                     child: DragTarget<Entity>(
                       onAcceptWithDetails: (details) {
-                        entityManager.addPrefabFromDrawerAtPosition(details.data.name, details.offset);
+                        entityManager.addPrefabFromDrawerAtPosition(details.data.name, camera.screenToWorld(details.offset));
                       },
                       builder: (context, candidateData, rejectedData) => Stack(
                         children: [
+                         
                           // Grid background
                           CustomPaint(
-                            size: viewportSize,
+                            size: gameScreenSize,
                             painter: GameGridPainter(
                               camera: camera,
-                              viewportSize: viewportSize,
+                              viewportSize: gameScreenSize,
                             ),
                           ),
-                          // Entities
+                           CustomPaint(
+                          size: gameScreenSize,
+                          painter: CameraBackgroundPainter(
+                            camera: camera,
+                            viewportSize: gameScreenSize,
+                          ),
+                        ),
+                        //render entities here
                           ...entityManager
                               .getAllEntitiesSortedByLayerNumber()
                               .where(
@@ -108,7 +108,7 @@ class _GameViewState extends State<GameView> {
                               .map((entity) => GameEntityRenderer(
                                     entity: entity,
                                     camera: camera,
-                                    viewportSize: viewportSize,
+                                    viewportSize: gameScreenSize,
                                     lights: entityManager.getLights() ?? [],
                                     gameState: gameState,
                                     entityManager: entityManager,
@@ -138,200 +138,6 @@ class _GameViewState extends State<GameView> {
   }
 }
 
-class GameEntityRenderer extends StatefulWidget {
-  final Entity entity;
-  final CameraEntity camera;
-  final Size viewportSize;
-  final List<Entity> lights;
-  final GameState gameState;
-  final EntityManager entityManager;
-  final VoidCallback? onPanStart;
-
-  const GameEntityRenderer({
-    super.key,
-    required this.entity,
-    required this.camera,
-    required this.viewportSize,
-    required this.lights,
-    required this.gameState,
-    required this.entityManager,
-    this.onPanStart,
-  });
-
-  @override
-  State<GameEntityRenderer> createState() => _GameEntityRendererState();
-}
-
-class _GameEntityRendererState extends State<GameEntityRenderer> {
-  bool _isDragging = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider.value(
-      value: widget.entity,
-      child: Consumer2<Entity, CameraEntity>(
-        builder: (context, entity, camera, child) {
-          final screenPosition = camera.worldToScreen(entity.position);
-          final collider = entity.getComponent<ColliderComponent>();
-          final Offset colliderScreenPosition;
-          if (collider != null) {
-            colliderScreenPosition = camera.worldToScreen(collider.offset);
-          }
-          return Positioned(
-            left: screenPosition.dx,
-            top: screenPosition.dy,
-            child: Transform.scale(
-              scale: camera.zoom,
-              alignment: Alignment.topLeft,
-              child: GestureDetector(
-                onTap: () {
-                  if (widget.gameState.isPlaying) {
-                    entity.setVariableXToValueY('ontap', true);
-                    Future.delayed(const Duration(milliseconds: 50), () {
-                      entity.setVariableXToValueY('ontap', false);
-                    });
-                  } else {
-                    widget.entityManager.activeEntity = entity;
-                  }
-                },
-                onPanStart: (details) {
-                  if (!widget.gameState.isPlaying) {
-                    _isDragging = true;
-                    widget.onPanStart?.call();
-                  }
-                },
-                onPanUpdate: (details) {
-                  if (!widget.gameState.isPlaying && _isDragging) {
-                    // Convert screen delta to world delta
-                    final worldDelta = details.delta / camera.zoom;
-                    final newPosition = entity.position + worldDelta;
-
-                    entity.teleport(dx: newPosition.dx, dy: newPosition.dy);
-                  }
-                },
-                onPanEnd: (details) {
-                  _isDragging = false;
-                },
-                child: Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.identity()
-                    ..rotateZ(entity.rotation * math.pi/180)
-                    ..scale(
-                      entity.isFlippedX ? -1.0 : 1.0, // Horizontal flip
-                      entity.isFlippedY ? -1.0 : 1.0, // Vertical flip
-                    ),
-                  child: EntityContentRenderer(
-                    entity: entity,
-                    lights: widget.lights,
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class EntityContentRenderer extends StatelessWidget {
-  final Entity entity;
-  final List<Entity> lights;
-
-  const EntityContentRenderer({
-    super.key,
-    required this.entity,
-    required this.lights,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final animationController =
-        entity.getComponent<AnimationControllerComponent>();
-    final colliderComponent = entity.getComponent<ColliderComponent>();
-
-    Widget animationWidget;
-    if (animationController != null) {
-      animationWidget = ChangeNotifierProvider.value(
-        value: animationController,
-        child: Consumer<AnimationControllerComponent>(
-          builder: (context, value, child) {
-            final frames = animationController
-                .animationTracks[animationController.currentAnimationTrack.name]
-                ?.frames;
-
-            final keyFrame = (frames != null && frames.isNotEmpty)
-                ? frames[animationController.currentFrame]
-                : KeyFrame(
-                    sketches: [
-                      SketchModel(
-                        points: [
-                          const Offset(100, 100),
-                          const Offset(100, 200)
-                        ],
-                        color: Colors.black,
-                        strokeWidth: 1.5,
-                      ),
-                    ],
-                  );
-
-            return CustomPaint(
-              painter: EntityPainter(keyFrame: keyFrame,trackPosition :animationController.currentAnimationTrack.position,),
-              size: Size(entity.width, entity.height),
-            );
-          },
-        ),
-      );
-    } else {
-      if (entity is LightEntity) {
-        animationWidget = Container(
-          width: entity.width,
-          height: entity.height,
-          decoration: BoxDecoration(
-              gradient: RadialGradient(
-                  colors: [(entity as LightEntity).color, Colors.transparent]),
-              shape: BoxShape.circle),
-          child: Center(child: Icon(Icons.lightbulb)),
-        );
-      } else {
-        animationWidget = Container(
-          width: entity.width,
-          height: entity.height,
-          color: Colors.blue,
-        );
-      }
-    }
-
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        // Main entity content - positioned at origin since we handle positioning in parent
-        LightingConsumer(
-          entity: entity,
-          lights: lights,
-          child: animationWidget,
-        ),
-        // Collider component - relative positioning
-        if (colliderComponent != null)
-          ChangeNotifierProvider.value(
-            value: colliderComponent,
-            child: Consumer<ColliderComponent>(
-              builder: (context, value, child) {
-                return Positioned(
-                  top: value.offset.dy,
-                  left: value.offset.dx,
-                  child: ColliderWidget(
-                    width: value.width,
-                    height: value.height,
-                  ),
-                );
-              },
-            ),
-          ),
-      ],
-    );
-  }
-}
 
 class GameGridPainter extends CustomPainter {
   final double gridSize;
@@ -346,7 +152,7 @@ class GameGridPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Fill background
+    // Fill background with white
     canvas.drawRect(
       Rect.fromLTWH(0, 0, size.width, size.height),
       Paint()..color = Colors.white,
@@ -356,7 +162,6 @@ class GameGridPainter extends CustomPainter {
       ..color = Colors.grey.withAlpha(100)
       ..strokeWidth = 1.0;
 
-    // Calculate visible world bounds
     final worldBounds = camera.getVisibleWorldBounds();
 
     // Calculate grid start positions
@@ -397,33 +202,3 @@ class GameGridPainter extends CustomPainter {
   }
 }
 
-class GridPainter extends CustomPainter {
-  final double gridSize;
-
-  GridPainter({this.gridSize = 10});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height),
-        Paint()..color = Colors.white);
-    final rows = (size.height / gridSize).ceil();
-    final columns = (size.width / gridSize).ceil();
-
-    final Paint gridPaint = Paint()
-      ..color = Colors.grey
-      ..strokeWidth = 1;
-
-    for (int row = 0; row <= rows; row++) {
-      double y = row * gridSize;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
-
-    for (int col = 0; col <= columns; col++) {
-      double x = col * gridSize;
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
-}

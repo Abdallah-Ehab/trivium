@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lottie/lottie.dart';
 
-import 'package:scratch_clone/game_scene/test_game_loop.dart';
-import 'package:scratch_clone/game_state/load_game_page.dart';
 import 'package:scratch_clone/login_and_signup/presentation/signUp_screen.dart';
 import 'package:scratch_clone/login_and_signup/presentation/widgets/shooting_stars.dart';
 import 'package:scratch_clone/main_screen_and_loading_projects/presentation/project_loading_Screens.dart';

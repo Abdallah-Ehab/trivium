@@ -1,14 +1,6 @@
-import 'dart:ffi';
-
-import 'package:scratch_clone/component/component.dart';
-import 'package:scratch_clone/entity/data/entity.dart';
-import 'package:scratch_clone/entity/data/entity_manager.dart';
 
 
-import 'package:image/image.dart' as img;
-import 'dart:typed_data';
-import 'dart:math';
-import 'dart:developer' as dev;
+
 
 // class PoseDetectionComponent extends Component {
 //   Map<String, String> poseMappings = {'isWaving': 'waving'};

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
 import 'package:scratch_clone/node_feature/data/output_nodes/branch_node.dart';
 
 class BranchNodeWidget extends StatelessWidget {

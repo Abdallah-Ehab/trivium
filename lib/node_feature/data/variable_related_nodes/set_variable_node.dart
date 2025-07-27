@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/result.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
+import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
 import 'package:scratch_clone/node_feature/data/node_types.dart';
@@ -30,7 +31,8 @@ class SetVariableNode extends InputNodeWithValue {
           position: Offset.zero, isTop: true, width: 20, ownerNode: this),
       ConnectConnectionPoint(
           position: Offset.zero, isTop: false, width: 20, ownerNode: this),
-      ValueConnectionPoint( // value input
+      ValueConnectionPoint(
+        // value input
         position: Offset.zero,
         isLeft: true,
         width: 30,
@@ -45,7 +47,8 @@ class SetVariableNode extends InputNodeWithValue {
     notifyListeners();
   }
 
-  void setValue(dynamic newValue) { // <-- added setter
+  void setValue(dynamic newValue) {
+    // <-- added setter
     value = newValue;
     notifyListeners();
   }
@@ -60,7 +63,8 @@ class SetVariableNode extends InputNodeWithValue {
     dynamic finalValue;
 
     if (inputPoint.sourcePoint?.ownerNode != null) {
-      final sourceResult = inputPoint.sourcePoint!.ownerNode.execute(activeEntity);
+      final sourceResult =
+          inputPoint.sourcePoint!.ownerNode.execute(activeEntity);
       if (sourceResult.errorMessage != null) {
         return Result.failure(errorMessage: sourceResult.errorMessage!);
       }
@@ -69,14 +73,15 @@ class SetVariableNode extends InputNodeWithValue {
     } else {
       finalValue = value; // fallback to local field
     }
-
-    if (!activeEntity.variables.containsKey(variableName)) {
-      return Result.failure(
-          errorMessage: "Variable '$variableName' is not declared.");
+    if (EntityManager().globalVariables.containsKey(variableName)) {
+      EntityManager().setGlobalVariable(variableName, finalValue);
+      return Result.success(result: "Variable '$variableName' updated.");
+    } else if (activeEntity.variables.containsKey(variableName)) {
+      activeEntity.setVariableXToValueY(variableName, finalValue);
+      return Result.success(result: "Variable '$variableName' updated.");
     }
-
-    activeEntity.setVariableXToValueY(variableName, finalValue);
-    return Result.success(result: "Variable '$variableName' updated.");
+    return Result.failure(
+        errorMessage: "Variable '$variableName' is not declared.");
   }
 
   @override
@@ -111,7 +116,10 @@ class SetVariableNode extends InputNodeWithValue {
 
     newNode.connectionPoints = connectionPoints != null
         ? connectionPoints.map((cp) => cp.copyWith(ownerNode: newNode)).toList()
-        : this.connectionPoints.map((cp) => cp.copyWith(ownerNode: newNode)).toList();
+        : this
+            .connectionPoints
+            .map((cp) => cp.copyWith(ownerNode: newNode))
+            .toList();
 
     return newNode;
   }

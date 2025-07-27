@@ -60,8 +60,8 @@ class EntityManager extends ChangeNotifier {
     final clone = prefab.copy();
     clone.position = position;
     final prefabWithTheSameName = entities[EntityType.actors]?.values.where((e)=>e.name.startsWith(name)) ?? [];
-    clone.name = clone.name + prefabWithTheSameName.toString();
-    addEntity(EntityType.actors, '${clone.name} + ${prefabWithTheSameName.length}', clone);
+    clone.name = clone.name + prefabWithTheSameName.length.toString();
+    addEntity(EntityType.actors, clone.name, clone);
     notifyListeners();
   }
 

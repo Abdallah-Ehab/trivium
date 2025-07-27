@@ -1,4 +1,3 @@
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -18,7 +17,7 @@ class BranchNode extends OutputNode {
   BranchNode({
     super.position = Offset.zero,
   }) : super(
-          image: 'assets/icons/branchNode.png',
+          image: 'assets/icons/branchNode.jpeg',
           connectionPoints: [],
           color: Colors.purple,
           width: 200,

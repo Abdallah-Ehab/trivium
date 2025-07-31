@@ -3,8 +3,12 @@
 
 import 'package:flutter/cupertino.dart';
 import 'package:scratch_clone/ui_element/joystick/data/joy_stick_element.dart';
+import 'package:scratch_clone/ui_element/text_ui_element/text_ui_element.dart';
 import 'package:scratch_clone/ui_element/ui_button/data/hold_button.dart';
-import 'package:scratch_clone/ui_element/ui_button/presentation/add_ui_element_button.dart';
+import 'package:scratch_clone/ui_element/ui_button/presentation/four_button_config.dart';
+import 'package:scratch_clone/ui_element/ui_button/presentation/three_button_config.dart';
+import 'package:scratch_clone/ui_element/ui_button/presentation/two_button_config.dart';
+import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 
 abstract class UIElement {
   Alignment alignment;
@@ -21,17 +25,23 @@ abstract class UIElement {
  factory UIElement.fromJson(Map<String, dynamic> json) {
     final String typeString = json['type'];
     final UIElementType type = UIElementType.values.firstWhere(
-      (e) => e.toString() == typeString,
+      (e) => e.name == typeString,
       orElse: () => throw Exception('Unknown UIElementType: $typeString'),
     );
 
     switch (type) {
       case UIElementType.button:
-        return HoldButton.fromJson(json);
+        return UIButtonElement.fromJson(json);
       case UIElementType.joystick:
         return JoyStickElement.fromJson(json);
-      default:
-        throw Exception('Unsupported UIElementType: $type');
+      case UIElementType.twoButtons:
+        return TwoButtonConfiguration.fromJson(json);
+      case UIElementType.threeButtons:
+        return ThreeButtonConfiguration.fromJson(json);
+      case UIElementType.fourButtons:
+        return FourButtonConfiguration.fromJson(json);
+      case UIElementType.text:
+        return TextElement.fromJson(json);
     }
   }
 }

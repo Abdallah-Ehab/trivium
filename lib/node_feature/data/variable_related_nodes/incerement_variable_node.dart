@@ -18,7 +18,7 @@ class IncrementVariableNode extends NodeModel {
           image: 'assets/icons/addNode.png',
           color: Colors.green,
           width: 180,
-          height: 120,
+          height: 150,
           connectionPoints: [],
         ) {
     connectionPoints = [
@@ -55,7 +55,7 @@ class IncrementVariableNode extends NodeModel {
 
     final currentValue = activeEntity.variables[variableName];
     if (currentValue is num) {
-      activeEntity.setVariableXToValueY(variableName, currentValue + 1);
+      activeEntity.modifyVariableXToValueY(variableName, currentValue + 1);
       return Result.success(result: "Variable '$variableName' incremented.");
     } else {
       return Result.failure(

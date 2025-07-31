@@ -1,11 +1,13 @@
 import 'dart:convert';
+import 'dart:developer';
 import 'dart:io';
 
 import 'package:scratch_clone/animation_feature/data/animation_controller_component.dart';
 import 'package:scratch_clone/animation_feature/data/animation_track.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
+import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 
-Future<void> loadGame(EntityManager entityManager, String path) async {
+Future<void> loadGame(String path) async {
   final file = File(path);
   if (!await file.exists()) return;
 
@@ -13,10 +15,10 @@ Future<void> loadGame(EntityManager entityManager, String path) async {
   final jsonMap = jsonDecode(jsonStr);
 
   // Reconstruct entities and components
-  entityManager.fromJson(jsonMap);
-
+  EntityManager().fromJson(jsonMap);
+  UiElementManager().fromJson(jsonMap);
   // Now reconstruct all KeyFrame.ui.Image fields from base64
-  for (final entity in entityManager.allEntities) {
+  for (final entity in EntityManager().allEntities) {
     final animComponent = entity.getComponent<AnimationControllerComponent>();
     if (animComponent == null) continue;
 
@@ -26,7 +28,7 @@ Future<void> loadGame(EntityManager entityManager, String path) async {
           try {
             frame.image = await base64ToImage(frame.imageBase64!);
           } catch (e) {
-            print("Failed to decode image: $e");
+            log("Failed to decode image: $e");
           }
         }
       }
@@ -34,7 +36,7 @@ Future<void> loadGame(EntityManager entityManager, String path) async {
   }
 
 
-  for (final prefab in entityManager.prefabs.values) {
+  for (final prefab in EntityManager().prefabs.values) {
     final animComponent = prefab.getComponent<AnimationControllerComponent>();
     if (animComponent == null) continue;
 
@@ -44,7 +46,7 @@ Future<void> loadGame(EntityManager entityManager, String path) async {
           try {
             frame.image = await base64ToImage(frame.imageBase64!);
           } catch (e) {
-            print("Failed to decode image: $e");
+            log("Failed to decode image: $e");
           }
         }
       }

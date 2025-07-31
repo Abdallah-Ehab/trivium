@@ -2,21 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 
-class EntitySelectorArrows extends StatelessWidget {
+class EntitySelectorArrows extends StatefulWidget {
   const EntitySelectorArrows({super.key});
 
   @override
+  State<EntitySelectorArrows> createState() => _EntitySelectorArrowsState();
+}
+
+class _EntitySelectorArrowsState extends State<EntitySelectorArrows> {
+  int currentIndex = 0;
+  @override
   Widget build(BuildContext context) {
     final entityManager = context.watch<EntityManager>();
-    final allEntities = entityManager.entities.values
-        .expand((map) => map.values)
-        .toList();
+    final allEntities =
+        entityManager.entities.values.expand((map) => map.values).toList();
     final activeEntity = entityManager.activeEntity;
-    if (activeEntity == null) {
-      return const SizedBox.shrink();
-    }
-    // find current index
-    final currentIndex = allEntities.indexOf(activeEntity);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -26,19 +26,28 @@ class EntitySelectorArrows extends StatelessWidget {
           color: Colors.white,
           onPressed: currentIndex > 0
               ? () {
-                  final prev = allEntities[currentIndex - 1];
+                  setState(() {
+                    currentIndex--;
+                  });
+                  final prev = allEntities[currentIndex];
                   entityManager.setActiveEntityByName(prev.name);
                 }
-              : null, // disabled at start
+              : null,
         ),
         ChangeNotifierProvider.value(
           value: entityManager,
-          child: Text(
-            activeEntity.name,
-            style: const TextStyle(
-              fontFamily: 'PressStart2P',
-              fontSize: 14,
-              color: Colors.white,
+          child: Flexible(
+            child: Text(
+              activeEntity?.name ?? 'empty',
+              style: const TextStyle(
+                fontFamily: 'PressStart2P',
+                fontSize: 14,
+                color: Colors.white,
+              ),
+              overflow: TextOverflow.ellipsis,
+              softWrap: false,
+              maxLines: 1,
+              textAlign: TextAlign.center,
             ),
           ),
         ),
@@ -47,7 +56,10 @@ class EntitySelectorArrows extends StatelessWidget {
           color: Colors.white,
           onPressed: currentIndex < allEntities.length - 1
               ? () {
-                  final next = allEntities[currentIndex + 1];
+                  setState(() {
+                    currentIndex++;
+                  });
+                  final next = allEntities[currentIndex];
                   entityManager.setActiveEntityByName(next.name);
                 }
               : null, // disabled at end

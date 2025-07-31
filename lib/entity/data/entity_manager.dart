@@ -40,7 +40,7 @@ class EntityManager extends ChangeNotifier {
   
   final Map<String, Entity> prefabs = {};
   final Map<String, dynamic> globalVariables = {};
-
+  final Map<String, dynamic> _dirtyVariables  = {};
   void addPrefab(String name, Entity entity) {
     entities[EntityType.actors]?.removeWhere((key, value) => value.name == entity.name);
     activeEntity = null;
@@ -53,6 +53,14 @@ class EntityManager extends ChangeNotifier {
     notifyListeners();
   }
 
+  void modifyGlobalVariable(String name,dynamic value){
+    if(!_dirtyVariables.containsKey(name)){
+      _dirtyVariables[name] = globalVariables[name];
+    }
+    globalVariables[name] = value;
+    notifyListeners();
+  }
+
   void addPrefabFromDrawerAtPosition(String name, Offset position){
     final prefab = prefabs[name];
     if (prefab == null) return;
@@ -60,6 +68,17 @@ class EntityManager extends ChangeNotifier {
     final clone = prefab.copy();
     clone.position = position;
     final prefabWithTheSameName = entities[EntityType.actors]?.values.where((e)=>e.name.startsWith(name)) ?? [];
+    clone.name = clone.name + prefabWithTheSameName.length.toString();
+    addEntity(EntityType.actors, clone.name, clone);
+    notifyListeners();
+  }
+
+  // you copy or draw the entity
+  void copyActiveEntity(Offset position){
+    if(activeEntity == null) return;
+    final clone = activeEntity!.copy();
+    clone.position = position;
+    final prefabWithTheSameName = entities[EntityType.actors]?.values.where((e)=>e.name.startsWith(activeEntity!.name)) ?? [];
     clone.name = clone.name + prefabWithTheSameName.length.toString();
     addEntity(EntityType.actors, clone.name, clone);
     notifyListeners();
@@ -281,11 +300,17 @@ class EntityManager extends ChangeNotifier {
       ..sort((a, b) => a.layerNumber.compareTo(b.layerNumber));
   }
 
+  
+
   void setActiveEntityByTypeAndName(EntityType type, String name) {
     if (_entities[type]?.containsKey(name) == true) {
       _activeEntity = _entities[type]![name];
       notifyListeners();
     }
+  }
+
+  List<Entity> getAbsolutelyAllEntities(){
+    return _entities.values.expand((map)=>map.values).toList();
   }
 
   void setActiveEntityByName(String name) {
@@ -329,8 +354,18 @@ class EntityManager extends ChangeNotifier {
       notifyListeners();
     }
   }
-
+  // I need to refactor this function into several smaller functions
+  // specially the removed entities part I don't know how should I deal with that yet
+  // 1- restore every removed entity (all the bullets that were shot and destroyed all the enemies that died etc..)
+  // 2- just restore one of the removed entity (one bullet only for editing purposes, one enemy only)
   void reset() {
+    //reset all the variables
+    _dirtyVariables.forEach((key,value){
+      globalVariables[key] = value;
+    });
+    _dirtyVariables.clear();
+
+
     // Cancel all destroy timers
     for (var timer in _destroyTimers.values) {
       timer.cancel();
@@ -345,14 +380,13 @@ class EntityManager extends ChangeNotifier {
       removedEntity.variables["destroy"] = false;
       
       // Add back to entities map
-      //final entityId = removedEntity.name + Uuid().v4();
       addEntity(EntityType.actors, removedEntity.name, removedEntity);
       
       log('Restored entity ${removedEntity.name} back to scene');
     }
     _removedEntities.clear();
 
-    // Reset all active entities
+    // Reset all entities
     for (var type in _entities.values) {
       for (var entity in type.values) {
         entity.reset();

@@ -118,8 +118,8 @@ class _AddSoundTransitionDialogState extends State<AddSoundTransitionDialog> {
                       const SizedBox(height: 8),
                       TextField(
                         decoration: const InputDecoration(
-                            labelText: 'Second Operand (number)'),
-                        keyboardType: TextInputType.number,
+                            labelText: 'Second Operand'),
+                        keyboardType: TextInputType.text,
                         onChanged: (value) => secondOperand = value,
                       ),
                     ],

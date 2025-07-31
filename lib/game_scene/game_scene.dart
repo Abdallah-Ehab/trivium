@@ -1,20 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:scratch_clone/core/ui_widgets/pixelated_buttons.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
-import 'package:scratch_clone/entity/data/entity_manager.dart';
-import 'package:scratch_clone/entity/presentation/add_component_button.dart';
-import 'package:scratch_clone/entity/presentation/add_to_prefabs_button.dart';
 import 'package:scratch_clone/entity/presentation/control_panel.dart';
-import 'package:scratch_clone/entity/presentation/create_entity_button.dart';
 import 'package:scratch_clone/entity/presentation/entity_drop_down_button.dart';
 import 'package:scratch_clone/game_error.dart';
-import 'package:scratch_clone/game_scene/add_global_variable_button.dart';
 import 'package:scratch_clone/game_scene/game_view.dart';
-import 'package:scratch_clone/game_state/save_game.dart';
-import 'package:scratch_clone/login_and_signup/presentation/cubit/authentacation_cubit.dart';
-import 'package:scratch_clone/login_and_signup/presentation/login_screen.dart';
-import 'package:scratch_clone/ui_element/ui_button/presentation/add_ui_element_button.dart';
+import 'package:scratch_clone/game_scene/inspector_tools_provider.dart';
 import 'package:scratch_clone/ui_element/ui_elements_layer.dart';
 
 class GameScene extends StatefulWidget {
@@ -30,8 +21,8 @@ class _GameSceneState extends State<GameScene> {
   bool isGlobalVariablesExpanded = false;
   @override
   Widget build(BuildContext context) {
-    final entityManager = context.read<EntityManager>();
     final gameError = context.read<GameErrorManager>();
+    final toolManager = context.read<InspectorToolsProvider>();
     return ChangeNotifierProvider.value(
       value: gameError,
       child:
@@ -48,91 +39,39 @@ class _GameSceneState extends State<GameScene> {
           backgroundColor: Colors.black,
           appBar: AppBar(
             iconTheme: const IconThemeData(color: Colors.white),
-            actions: [EntitySelectorArrows()],
-            backgroundColor: Colors.transparent,
-            foregroundColor: Colors.transparent,
-          ),
-          drawer: Drawer(
-            backgroundColor: Colors.transparent,
-            child: SafeArea(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.of(context).viewInsets.bottom,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(12.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      CreateEntityButton(),
-                      SizedBox(
-                        height: 20,
-                      ),
-                      AddToPrefabsButton(),
-                      SizedBox(
-                        height: 20,
-                      ),
-                      AddComponentButton(),
-                      SizedBox(
-                        height: 20,
-                      ),
-                      AddUIElementButton(),
-                      SizedBox(
-                        height: 20,
-                      ),
-                      AddGlobalVariableButton(),
-                      SizedBox(height: 20),
-                      ChangeNotifierProvider.value(
-                        value: entityManager,
-                        child: Consumer<EntityManager>(
-                          builder: (context, entityManager, child) =>
-                              buildPrefabs(
-                            title: "Prefabs",
-                            prefabs: entityManager.prefabs,
-                            isExpanded: isPrefabExpanded,
-                            onToggle: () => setState(() {
-                              isPrefabExpanded = !isPrefabExpanded;
-                            }),
-                          ),
-                        ),
-                      ),
-                      ChangeNotifierProvider.value(
-                        value: entityManager,
-                        child: Consumer<EntityManager>(
-                          builder: (context, value, child) {
-                            return buildGlobalVariables(
-                                title: 'glolab variables',
-                                variables: entityManager.globalVariables,
-                                isExpanded: isGlobalVariablesExpanded,
-                                onToggle: () => setState(() {
-                                      isGlobalVariablesExpanded =
-                                          !isGlobalVariablesExpanded;
-                                    }));
-                          },
-                        ),
-                      ),
-                      // Spacer(),
-                      PixelArtButton(
-                          text: "log out",
-                          callback: () {
-                            context.read<AuthCubit>().signOut();
-                            Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => LoginScreen(),
-                                ));
-                          },
-                          fontsize: 12),
-                      SizedBox(
-                        height: 20,
-                      ),
-                      SaveGameButton()
-                    ],
-                  ),
+            actions: [
+              EntitySelectorArrows(),
+              Expanded(
+                child: IconButton(
+                    onPressed: () {
+                      toolManager.setTool(ToolType.draw);
+                    },
+                    icon: Icon(
+                      Icons.draw,
+                      color: Colors.white,
+                    )),
+              ),
+              Expanded(
+                child: IconButton(
+                  onPressed: () {
+                    toolManager.setTool(ToolType.pan);
+                  },
+                  icon: Icon(Icons.pan_tool),
                 ),
               ),
-            ),
+              Expanded(
+                child: IconButton(
+                    onPressed: () {
+                      toolManager.setTool(ToolType.drag);
+                    },
+                    icon: Icon(
+                      Icons.pan_tool_alt,
+                      color: Colors.white,
+                    )),
+              )
+            ],
+            backgroundColor: Colors.transparent,
+            foregroundColor: Colors.transparent,
           ),
           body: Column(children: [
             Expanded(
@@ -261,6 +200,7 @@ Widget buildGlobalVariables({
   required Map<String, dynamic> variables,
   required bool isExpanded,
   required VoidCallback onToggle,
+  required Function(String variableName, dynamic newValue) onVariableChanged,
 }) {
   return Container(
     margin: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -309,14 +249,38 @@ Widget buildGlobalVariables({
               itemCount: variables.keys.length,
               itemBuilder: (context, index) {
                 final variableName = (variables.keys).toList()[index];
-                return ListTile(
-                  title: Text(
-                    variableName,
-                    style: const TextStyle(
-                      fontFamily: 'PressStart2P',
-                      fontSize: 12,
-                      color: Colors.white,
-                    ),
+                final variableValue = variables[variableName];
+
+                return Container(
+                  margin: EdgeInsets.symmetric(vertical: 4),
+                  padding: EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Color(0xff444444),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          variableName,
+                          style: const TextStyle(
+                            fontFamily: 'PressStart2P',
+                            fontSize: 10,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 12),
+                      Expanded(
+                        flex: 3,
+                        child: _buildVariableControl(
+                          variableName,
+                          variableValue,
+                          onVariableChanged,
+                        ),
+                      ),
+                    ],
                   ),
                 );
               },
@@ -325,6 +289,119 @@ Widget buildGlobalVariables({
         ),
       ],
     ),
+  );
+}
+
+Widget _buildVariableControl(
+  String variableName,
+  dynamic variableValue,
+  Function(String variableName, dynamic newValue) onVariableChanged,
+) {
+  // Check if it's a boolean (string literals 'true' or 'false')
+  if (variableValue is String &&
+      (variableValue.toLowerCase() == 'true' ||
+          variableValue.toLowerCase() == 'false')) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Checkbox(
+          value: variableValue.toLowerCase() == 'true',
+          onChanged: (bool? value) {
+            onVariableChanged(variableName, value == true ? 'true' : 'false');
+          },
+          activeColor: Colors.green,
+          checkColor: Colors.white,
+        ),
+        Text(
+          variableValue,
+          style: const TextStyle(
+            fontFamily: 'PressStart2P',
+            fontSize: 8,
+            color: Colors.white,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Check if it's a number
+  if (variableValue is num ||
+      (variableValue is String && num.tryParse(variableValue) != null)) {
+    final TextEditingController controller = TextEditingController(
+      text: variableValue.toString(),
+    );
+
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.numberWithOptions(decimal: true),
+      style: const TextStyle(
+        fontFamily: 'PressStart2P',
+        fontSize: 8,
+        color: Colors.white,
+      ),
+      decoration: InputDecoration(
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: BorderSide(color: Colors.white54),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(4),
+          borderSide: BorderSide(color: Colors.white),
+        ),
+      ),
+      onSubmitted: (String value) {
+        final numValue = num.tryParse(value);
+        if (numValue != null) {
+          onVariableChanged(variableName, numValue);
+        } else {
+          // Reset to original value if invalid
+          controller.text = variableValue.toString();
+        }
+      },
+      onEditingComplete: () {
+        final numValue = num.tryParse(controller.text);
+        if (numValue != null) {
+          onVariableChanged(variableName, numValue);
+        } else {
+          // Reset to original value if invalid
+          controller.text = variableValue.toString();
+        }
+      },
+    );
+  }
+
+  // Default case: treat as string
+  final TextEditingController controller = TextEditingController(
+    text: variableValue.toString(),
+  );
+
+  return TextField(
+    controller: controller,
+    style: const TextStyle(
+      fontFamily: 'PressStart2P',
+      fontSize: 8,
+      color: Colors.white,
+    ),
+    decoration: InputDecoration(
+      isDense: true,
+      contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(4),
+        borderSide: BorderSide(color: Colors.white54),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(4),
+        borderSide: BorderSide(color: Colors.white),
+      ),
+    ),
+    onSubmitted: (String value) {
+      onVariableChanged(variableName, value);
+    },
+    onEditingComplete: () {
+      onVariableChanged(variableName, controller.text);
+    },
   );
 }
 

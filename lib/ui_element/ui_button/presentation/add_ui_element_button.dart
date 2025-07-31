@@ -13,14 +13,7 @@ import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 
 
 
-enum UIElementType {
-  joystick,
-  button,
-  twoButtons,
-  threeButtons,
-  fourButtons,
-  text,
-}
+
 
 
 class AddUIElementButton extends StatelessWidget {
@@ -57,7 +50,7 @@ class _AddUIElementDialog extends StatefulWidget {
 }
 
 class _AddUIElementDialogState extends State<_AddUIElementDialog> {
-  String selectedType = 'joystick';
+  UIElementType selectedType = UIElementType.joystick;
   Alignment selectedAlignment = Alignment.center;
 
   @override
@@ -68,7 +61,7 @@ class _AddUIElementDialogState extends State<_AddUIElementDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           // Type Selector
-          DropdownButton<String>(
+          DropdownButton<UIElementType>(
             value: selectedType,
             onChanged: (value) {
               setState(() {
@@ -77,7 +70,7 @@ class _AddUIElementDialogState extends State<_AddUIElementDialog> {
             },
       items: UIElementType.values.map((type) {
               return DropdownMenuItem(
-                value: type.name,
+                value: type,
                 child: Text(type.name),
               );
             }).toList(),
@@ -107,33 +100,29 @@ class _AddUIElementDialogState extends State<_AddUIElementDialog> {
           onPressed: () {
             UIElement element;
             switch (selectedType) {
-              case 'joystick':
+              case UIElementType.joystick:
                 element = JoyStickElement(alignment: selectedAlignment);
                 break;
-              case 'button':
-                element = HoldButton(
+              case UIElementType.button:
+                element = UIButtonElement(
                   alignment: selectedAlignment,
                 );
-              case 'twoButtons':
+              case UIElementType.twoButtons:
                 element = TwoButtonConfiguration(
                   alignment: selectedAlignment,
                 );
-              case 'threeButtons':
+              case UIElementType.threeButtons:
                 element = ThreeButtonConfiguration(
                   alignment: selectedAlignment,
                 );
-              case 'fourButtons':
+              case UIElementType.fourButtons:
                 element = FourButtonConfiguration(
                   alignment: selectedAlignment,
                 );
-              case 'text':
+              case UIElementType.text:
               element = TextElement(
                 alignment: selectedAlignment,
               );
-              default:
-                element = JoyStickElement(alignment: selectedAlignment);
-                break;
-
             }
             Navigator.pop(context, element);
           },

@@ -4,6 +4,7 @@ import 'package:scratch_clone/animation_feature/data/animation_controller_compon
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/sound_feature/data/sound_controller_component.dart';
+import 'package:scratch_clone/sound_feature/presentation/sound_transition_dialog.dart';
 
 class SoundTransitionPage extends StatelessWidget {
   const SoundTransitionPage({super.key});
@@ -11,35 +12,50 @@ class SoundTransitionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entityManager = context.read<EntityManager>();
-    return Scaffold(
-      body: ChangeNotifierProvider.value(
-        value: entityManager.activeEntity,
-        child: Consumer<Entity>(
-          builder: (context, entity, _) {
-            final soundComp = entity.getComponent<SoundControllerComponent>();
-            if (soundComp == null) {
-              return const Center(child: Text("No sound component"));
-            }
-        
-            return
-               ChangeNotifierProvider.value(
-                value: soundComp,
-                 child: Consumer<SoundControllerComponent>(
-                   builder: (context, value, child) {
-                    return ListView.builder(
-                    itemCount: soundComp.transitions.length,
-                    itemBuilder: (context, index) {
-                      final transition = soundComp.transitions[index];
-                      return _buildTransitionCard(context, soundComp, transition, index);
+    
+    return ChangeNotifierProvider.value(
+      value: entityManager.activeEntity,
+      child: Consumer<Entity>(
+        builder: (context, entity, _) {
+          return Scaffold(
+            floatingActionButton: FloatingActionButton(
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (context) => AddSoundTransitionDialog(
+                    entityName: entity.name,
+                  ),
+                );
+              },
+              child: const Icon(Icons.add),
+            ),
+            body: Builder(
+              builder: (context) {
+                final soundComp = entity.getComponent<SoundControllerComponent>();
+                if (soundComp == null) {
+                  return const Center(child: Text("No sound component"));
+                }
+
+                return ChangeNotifierProvider.value(
+                  value: soundComp,
+                  child: Consumer<SoundControllerComponent>(
+                    builder: (context, value, child) {
+                      return ListView.builder(
+                        itemCount: soundComp.transitions.length,
+                        itemBuilder: (context, index) {
+                          final transition = soundComp.transitions[index];
+                          return _buildTransitionCard(context, soundComp, transition, index);
+                        },
+                      );
                     },
-                             );
-                   } 
-                 ),
-               );}),
+                  ),
+                );
+              },
+            ),
+          );
+        },
       ),
     );
-
-          
   }
 
   /// Builds a single transition card.
@@ -62,9 +78,12 @@ class SoundTransitionPage extends StatelessWidget {
             const SizedBox(width: 12),
             _bubble(transition.targetTrackName, Colors.red),
             const Spacer(),
-            IconButton(onPressed: (){
-              soundComp.play(transition.startTrackName);
-            }, icon: Icon(Icons.play_arrow)),
+            IconButton(
+              onPressed: () {
+                soundComp.play(transition.startTrackName);
+              },
+              icon: const Icon(Icons.play_arrow),
+            ),
             IconButton(
               icon: const Icon(Icons.delete, color: Colors.red),
               onPressed: () {
@@ -75,7 +94,7 @@ class SoundTransitionPage extends StatelessWidget {
         ),
       ),
     );
-  }}
+  }
 
   /// Builds a track label bubble.
   Widget _bubble(String label, Color color) {
@@ -92,4 +111,4 @@ class SoundTransitionPage extends StatelessWidget {
       ),
     );
   }
-
+}

@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:scratch_clone/animation_feature/data/animation_controller_component.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/game_scene/test_game_loop.dart';
+import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 
@@ -35,13 +36,16 @@ class _GameLoaderPageState extends State<GameLoaderPage> {
   Future<void> _loadGame() async {
     try {
       final entityManager = context.read<EntityManager>();
+      final uiElementManager = context.read<UiElementManager>();
 
       final String gameJsonString = await _loadGameJsonFromFile(widget.filename);
       final Map<String, dynamic> gameJson = jsonDecode(gameJsonString);
 
       entityManager.fromJson(gameJson);
-      await _restoreAnimationImages(entityManager);
+      uiElementManager.fromJson(gameJson);
 
+      await _restoreAnimationImages(entityManager);
+      
       // Go to game view
       if (mounted) {
         Navigator.pushReplacement(

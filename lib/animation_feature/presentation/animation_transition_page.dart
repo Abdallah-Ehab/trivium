@@ -123,21 +123,21 @@ class AnimationTransitionsPage extends StatelessWidget {
 }
 
 /// Builds a track label bubble.
-Widget _bubble(String label, Color color) {
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    decoration: BoxDecoration(
-      color: color.withAlpha(100),
-      border: Border.all(color: color),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(
-          fontSize: 12,
-          fontFamily: "PressStart2P",
-          color: color,
-          fontWeight: FontWeight.bold),
-    ),
-  );
-}
+// Widget _bubble(String label, Color color) {
+//   return Container(
+//     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+//     decoration: BoxDecoration(
+//       color: color.withAlpha(100),
+//       border: Border.all(color: color),
+//       borderRadius: BorderRadius.circular(20),
+//     ),
+//     child: Text(
+//       label,
+//       style: TextStyle(
+//           fontSize: 12,
+//           fontFamily: "PressStart2P",
+//           color: color,
+//           fontWeight: FontWeight.bold),
+//     ),
+//   );
+// }

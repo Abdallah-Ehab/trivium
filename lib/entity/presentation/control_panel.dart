@@ -9,6 +9,7 @@ import 'package:scratch_clone/core/ui_widgets/sound_component_widget.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/entity/presentation/entity_properties_panel.dart';
+import 'package:scratch_clone/game_state/game_state.dart';
 import 'package:scratch_clone/node_feature/data/node_component.dart';
 import 'package:scratch_clone/node_feature/data/node_component_index_provider.dart';
 import 'package:scratch_clone/node_feature/domain/connection_provider.dart';
@@ -32,7 +33,7 @@ class _ControlPanelState extends State<ControlPanel> {
   final nameController = TextEditingController();
   final xController = TextEditingController();
   final yController = TextEditingController();
-
+  
   @override
   void dispose() {
     nameController.dispose();
@@ -49,6 +50,10 @@ class _ControlPanelState extends State<ControlPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final gameState = Provider.of<GameState>(context);
+    if(gameState.isPlaying){
+      return SizedBox.shrink();
+    }
     return Consumer<EntityManager>(
       builder: (context, entityManager, child) {
         final entity = entityManager.activeEntity;
@@ -291,8 +296,8 @@ class _ControlPanelState extends State<ControlPanel> {
                       } else if (value is int || value is double) {
                         return PixelatedSlider(
                           value: (value as num).toDouble(),
-                          min: -1.0,
-                          max: 1.0,
+                          min: -100.0,
+                          max: 100.0,
                           onChanged: (newValue) {
                             entity.setVariableXToValueY(
                                 key, value is int ? newValue.round() : newValue);
@@ -373,19 +378,31 @@ class _RigidBodyComponentPanelState extends State<RigidBodyComponentPanel> {
       value: comp,
       child: Consumer<RigidBodyComponent>(
         builder: (context, comp, child) => Card(
+
           color: const Color(0xFF333333),
           child: Padding(
             padding: const EdgeInsets.all(12.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Rigid Body Component',
-                  style: TextStyle(
-                    fontFamily: 'PressStart2P',
-                    fontSize: 14,
-                    color: Colors.white,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Rigid Body Component',
+                        style: TextStyle(
+                          fontFamily: 'PressStart2P',
+                          fontSize: 14,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: IconButton(onPressed: (){
+                        widget.entity.removeComponent(RigidBodyComponent);
+                      }, icon: Icon(Icons.cancel,color: Colors.white,)),
+                    )
+                  ],
                 ),
                 const SizedBox(height: 16),
 

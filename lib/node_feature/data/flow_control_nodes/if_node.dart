@@ -36,7 +36,7 @@ class IfNode extends InputOutputNode {
   Result<bool> execute([Entity? activeEntity,Duration? dt]) {
     if (input != null) {
       Result<bool> conditionResult =
-          input!.execute(activeEntity) as Result<bool>;
+          input!.execute(activeEntity,dt) as Result<bool>;
       if (conditionResult.errorMessage != null) {
         return Result.failure(errorMessage: conditionResult.errorMessage);
       }
@@ -46,7 +46,7 @@ class IfNode extends InputOutputNode {
     }
 
     if (output != null) {
-      Result statementResult = output!.execute(activeEntity);
+      Result statementResult = output!.execute(activeEntity,dt);
       if (statementResult.errorMessage != null) {
         return Result.failure(errorMessage: statementResult.errorMessage);
       }

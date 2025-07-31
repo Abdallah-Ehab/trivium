@@ -21,8 +21,10 @@ import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/m
 import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/move_towards_node.dart';
 import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/teleport_node.dart';
 import 'package:scratch_clone/node_feature/data/spawn_node/destroy_entity_node.dart';
+import 'package:scratch_clone/node_feature/data/spawn_node/spawn_node.dart';
 import 'package:scratch_clone/node_feature/data/spawn_node/spawn_node_at_position.dart';
 import 'package:scratch_clone/node_feature/data/time_related_nodes/wait_for_node.dart';
+import 'package:scratch_clone/node_feature/data/variable_related_nodes/declare_list_node.dart';
 import 'package:scratch_clone/node_feature/data/variable_related_nodes/declare_variable_node.dart';
 import 'package:scratch_clone/node_feature/data/variable_related_nodes/decrement_variable_node.dart';
 import 'package:scratch_clone/node_feature/data/variable_related_nodes/get_variable_node.dart';
@@ -144,6 +146,10 @@ abstract class NodeModel with ChangeNotifier {
       return SimpleFlipNode.fromJson(json);
       case 'MoveTowardsNode':
       return MoveTowardsNode.fromJson(json);
+      case 'SpawnEntityNode':
+      return SpawnEntityNode.fromJson(json);
+      case 'DeclareListNode':
+      return DeclareListNode.fromJson(json);
       default:
         throw UnimplementedError('Unknown NodeModel type: $type');
     }

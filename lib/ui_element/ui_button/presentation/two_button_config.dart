@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:scratch_clone/ui_element/ui_button/data/hold_button.dart';
 import 'package:scratch_clone/ui_element/ui_button/presentation/add_ui_element_button.dart';
 import 'package:scratch_clone/ui_element/ui_element.dart';
+import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 
 class TwoButtonConfigWidget extends StatelessWidget {
   final TwoButtonConfiguration twoButtons;
@@ -14,16 +15,13 @@ class TwoButtonConfigWidget extends StatelessWidget {
 }
 
 class TwoButtonConfiguration extends UIElement {
-  HoldButton holdButton1 = HoldButton();
-  HoldButton holdButton2 = HoldButton();
-  TwoButtonConfiguration({super.alignment = Alignment.centerRight,})
-      : super(
+  UIButtonElement button1;
+  UIButtonElement button2;
+  TwoButtonConfiguration({super.alignment = Alignment.centerRight,super.type = UIElementType.twoButtons,UIButtonElement? button1, UIButtonElement? button2}):
+  button1 = button1 ?? UIButtonElement(),button2 = button2 ?? UIButtonElement();
 
-          type: UIElementType.twoButtons,
-        );
   @override
   Widget buildUIElementController() {
-    // TODO: implement buildUIElementController
     throw UnimplementedError();
   }
 
@@ -34,11 +32,11 @@ class TwoButtonConfiguration extends UIElement {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          holdButton1.buildWidget(),
+          button1.buildWidget(),
           SizedBox(
             width: 50,
           ),
-          holdButton2.buildWidget(),
+          button2.buildWidget(),
         ],
       ),
     );
@@ -46,7 +44,18 @@ class TwoButtonConfiguration extends UIElement {
   
   @override
   Map<String, dynamic> toJson() {
-    // TODO: implement toJson
-    throw UnimplementedError();
+    return {
+      'type': type.name,
+      'alignment': alignmentToJson(alignment),
+      'button1': button1.toJson(),
+      'button2': button2.toJson(),
+    };
+  }
+  static TwoButtonConfiguration fromJson(json){
+    return TwoButtonConfiguration(
+      alignment: alignmentFromJson(json['alignment']),
+      button1: UIButtonElement.fromJson(json['button1']),
+      button2: UIButtonElement.fromJson(json['button2']),
+    );
   }
 }

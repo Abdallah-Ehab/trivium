@@ -77,7 +77,7 @@ class SetVariableNode extends InputNodeWithValue {
       EntityManager().setGlobalVariable(variableName, finalValue);
       return Result.success(result: "Variable '$variableName' updated.");
     } else if (activeEntity.variables.containsKey(variableName)) {
-      activeEntity.setVariableXToValueY(variableName, finalValue);
+      activeEntity.modifyVariableXToValueY(variableName, finalValue);
       return Result.success(result: "Variable '$variableName' updated.");
     }
     return Result.failure(

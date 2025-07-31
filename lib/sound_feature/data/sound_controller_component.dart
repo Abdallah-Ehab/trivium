@@ -17,29 +17,20 @@ class SoundControllerComponent extends Component {
    
     this.currentlyPlaying = '',
     super.isActive,
-  }): tracks = {
-  'breath':SoundTrack(
-      name: 'breath',
-      filePath: 'sounds/breath.mp3',
-      releaseMode: ReleaseMode.loop,
-      loop: true,
-    ),
-    'boost': SoundTrack(
-      name: 'boost',
-      filePath: 'sounds/boost.mp3',
-      releaseMode: ReleaseMode.loop,
-      loop: true,
-    ),
-  },transitions = [
-    Transition(startTrackName: 'breath', condition: Condition(entityVariable: 'breath', secondOperand: 'true', operator: '=='), targetTrackName: 'boost'),
-    Transition(startTrackName: 'boost', condition: Condition(entityVariable: 'breath', secondOperand: 'true', operator: '=='), targetTrackName: 'breath')
-  ];
+  }): tracks = {},transitions = [];
 
   @override
   void update(Duration dt, {required Entity activeEntity}) {
+    if(transitions.isEmpty){
+      if(tracks.isNotEmpty){
+        play(tracks.keys.first);
+      }
+    }
     for (final transition in transitions) {
       transition.execute(activeEntity,soundComponent: this);
     }
+    
+    notifyListeners();
   }
 
   void togglePlay(String trackName) async {
@@ -93,6 +84,7 @@ class SoundControllerComponent extends Component {
 
   @override
   void reset() {
+    AudioManager.instance.stop();
     currentlyPlaying = null;
   }
 

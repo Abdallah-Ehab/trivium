@@ -1,9 +1,11 @@
 import 'dart:developer';
 import 'dart:ui' as ui;
+import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:scratch_clone/camera_feature/data/camera_entity.dart';
 import 'package:scratch_clone/component/component.dart';
+import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/entity/data/light_entity.dart';
 import 'package:scratch_clone/node_feature/data/node_component.dart';
 import 'package:scratch_clone/physics_feature/data/collider_component.dart';
@@ -28,6 +30,8 @@ abstract class Entity with ChangeNotifier {
   int layerNumber;
   bool isFlippedX;
   bool isFlippedY;
+  List<Entity> children;
+  final Map <String, dynamic> _dirtyVariables = {};
 
   Entity({
     required this.name,
@@ -41,7 +45,8 @@ abstract class Entity with ChangeNotifier {
     this.layerNumber = 0,
     this.isFlippedX = false,
     this.isFlippedY = false,
-  }):components = {},lists = {};
+    
+  }):components = {},lists = {},this.children = [];
 
   dynamic getProperty(Property property) {
     switch (property) {
@@ -139,13 +144,19 @@ abstract class Entity with ChangeNotifier {
 
   void update(Duration dt) {
     getComponent<ColliderComponent>()?.update(dt, activeEntity: this);
+    if(getComponent<RigidBodyComponent>() != null ){
+      if(getComponent<RigidBodyComponent>()!.isActive){
+
     getComponent<RigidBodyComponent>()?.update(dt, activeEntity: this);
+      }
+    }
     components.forEach((type, list) {
       if (type == RigidBodyComponent || type == ColliderComponent) return;
       for (final component in list) {
         component.update(dt, activeEntity: this);
       }
     });
+    
   }
 
   void teleport({double? dx, double? dy}) {
@@ -159,6 +170,8 @@ abstract class Entity with ChangeNotifier {
         component.reset();
       }
     });
+    P
+    notifyListeners();
   }
 
   T? getComponent<T extends Component>() {
@@ -180,8 +193,22 @@ abstract class Entity with ChangeNotifier {
     notifyListeners();
   }
 
+  void addChild(String name){
+    final child = EntityManager().getAbsolutelyAllEntities().firstWhereOrNull((entity)=>entity.name == name);
+    if(child != null){
+      children.add(child);
+    }
+    notifyListeners();
+  }
+
   void move({double? x, double? y}) {
     position += ui.Offset(x ?? 0, y ?? 0);
+    for(final child in children){
+      if(child.name == 'mainCamera'){
+
+      child.move(x : x,y : y);
+      }
+    }
     notifyListeners();
   }
 
@@ -229,7 +256,17 @@ abstract class Entity with ChangeNotifier {
     notifyListeners();
   }
 
+  void modifyVariableXToValueY(String name, dynamic value){
+    if(!_dirtyVariables.containsKey(name)){
+
+    _dirtyVariables[name] = variables[name];
+    }
+    variables[name] = value;
+    notifyListeners();
+  }
+
   void setVariableXToValueY(String name, dynamic value) {
+    
     variables[name] = value;
     notifyListeners();
   }

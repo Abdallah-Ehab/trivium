@@ -25,7 +25,7 @@ class CameraEntity extends Entity {
     this.isEditorCamera = true,
     this.isActive = false,
     this.backgroundImage,
-    this.backgroundImagePath
+    this.backgroundImagePath,
   });
 
    factory CameraEntity.fromJson(Map<String, dynamic> json) {

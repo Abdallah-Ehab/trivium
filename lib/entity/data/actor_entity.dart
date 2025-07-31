@@ -4,7 +4,7 @@ import 'package:scratch_clone/component/component.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 
 class ActorEntity extends Entity{
-  List<Entity> children;
+  
   ActorEntity({
     required super.name,
     required super.tag,
@@ -13,7 +13,6 @@ class ActorEntity extends Entity{
     super.width,
     super.height,
     super.layerNumber,
-    this.children = const [],
   });
 
   factory ActorEntity.fromJson(Map<String, dynamic> json) {
@@ -25,12 +24,12 @@ class ActorEntity extends Entity{
     width: (json['width'] as num?)?.toDouble() ?? 100,
     height: (json['height'] as num?)?.toDouble() ?? 100,
     layerNumber: json['layerNumber'] as int? ?? 0,
-    children: (json['children'] as List<dynamic>?)
+    
+  )..variables = Map<String,dynamic>.from(json['variables'])
+  .. children = (json['children'] as List<dynamic>?)
             ?.map((childJson) => Entity.fromJson(childJson as Map<String, dynamic>))
             .toList() ??
-        [],
-    
-  )..variables = Map<String,dynamic>.from(json['variables']);
+        [];
 
   // 🔧 Deserialize components if they exist
   final componentJsonMap = json['components'] as Map<String, dynamic>?;
@@ -68,10 +67,7 @@ class ActorEntity extends Entity{
     };
   }
 
-  void addChild(Entity child) {
-    children.add(child);
-    notifyListeners();
-  }
+  
 
   @override
   void move({double? x , double? y}){
@@ -93,12 +89,14 @@ class ActorEntity extends Entity{
     width: width,
     height: height,
     layerNumber: layerNumber,
-    children: children.map((child) => child.copy()).toList(),
   );
 
   copied.widthScale = widthScale;
   copied.heigthScale = heigthScale;
 
+    
+  copied.children = children.map((child) => child.copy()).toList();
+   
   // Deep copy components
   copied.components = {
     for (final entry in components.entries)

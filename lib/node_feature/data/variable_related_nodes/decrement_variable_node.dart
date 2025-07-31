@@ -18,7 +18,7 @@ class DecrementVariableNode extends NodeModel {
           image: 'assets/icons/subtractNode.png',
           color: Colors.redAccent,
           width: 180,
-          height: 80,
+          height: 150,
           connectionPoints: [],
         ) {
     connectionPoints = [
@@ -55,7 +55,7 @@ class DecrementVariableNode extends NodeModel {
 
     final currentValue = activeEntity.variables[variableName];
     if (currentValue is num) {
-      activeEntity.setVariableXToValueY(variableName, currentValue - 1);
+      activeEntity.modifyVariableXToValueY(variableName, currentValue - 1);
       return Result.success(result: "Variable '$variableName' decremented.");
     } else {
       return Result.failure(

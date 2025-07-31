@@ -2,6 +2,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:scratch_clone/core/ui_widgets/pixelated_buttons.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/sound_feature/data/sound_controller_component.dart';
@@ -28,10 +29,10 @@ class UploadSoundButton extends StatelessWidget {
               value: soundComp,
               child: Consumer<SoundControllerComponent>(
                 builder: (context, soundController, _) {
-                  return ElevatedButton.icon(
-                    icon: const Icon(Icons.audiotrack),
-                    label: const Text("Add Sound by File"),
-                    onPressed: () async {
+                  return PixelArtButton(
+                   
+                    text: "Add Sound by File",
+                    callback: () async {
                       final result = await FilePicker.platform.pickFiles(
                         type: FileType.custom,
                         allowedExtensions: ['mp3', 'wav', 'ogg'],
@@ -54,7 +55,7 @@ class UploadSoundButton extends StatelessWidget {
                           loop: true,
                           releaseMode: ReleaseMode.loop);
                       soundController.addTrack(trackName.trim(), newTrack);
-                    },
+                    }, fontsize: 16,
                   );
                 },
               ),

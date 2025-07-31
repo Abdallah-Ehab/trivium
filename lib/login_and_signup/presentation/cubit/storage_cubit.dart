@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:bloc/bloc.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
+import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 part 'storage_state.dart';
@@ -22,8 +23,10 @@ class StorageCubit extends Cubit<StorageState> {
       return;
     }
     final uid = supabase.auth.currentUser!.id;
-    final projectJson = EntityManager().toJson();
-    final jsonString = jsonEncode(projectJson);
+    final entityManagerJson = EntityManager().toJson();
+    final uiElementsJson = UiElementManager().toJson();
+    entityManagerJson.addAll(uiElementsJson);
+    final jsonString = jsonEncode(entityManagerJson);
 
     final bytes = utf8.encode(jsonString);
     final filePath = '$uid/$filename.json';

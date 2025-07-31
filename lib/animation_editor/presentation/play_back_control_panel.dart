@@ -103,7 +103,7 @@ class _PlayBackControlPanel extends State<PlayBackControlPanel>
         color: const Color(0xff444444),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.6),
+            color: Colors.black.withAlpha(100),
             blurRadius: 6,
             offset: const Offset(2, 2),
           ),
@@ -124,7 +124,7 @@ class _PlayBackControlPanel extends State<PlayBackControlPanel>
         color: const Color(0xff444444),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.6),
+            color: Colors.black.withAlpha(100),
             blurRadius: 6,
             offset: const Offset(2, 2),
           ),
@@ -145,7 +145,7 @@ class _PlayBackControlPanel extends State<PlayBackControlPanel>
         color: const Color(0xff444444),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.6),
+            color: Colors.black.withAlpha(100),
             blurRadius: 6,
             offset: const Offset(2, 2),
           ),

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/api_keys.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/game_error.dart';
+import 'package:scratch_clone/game_scene/inspector_tools_provider.dart';
 import 'package:scratch_clone/game_state/game_state.dart';
 import 'package:scratch_clone/login_and_signup/presentation/cubit/authentacation_cubit.dart';
 import 'package:scratch_clone/login_and_signup/presentation/lottie-screen.dart';
@@ -34,6 +35,7 @@ class TestApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => EntityManager()),
         ChangeNotifierProvider(create: (_) => ConnectionProvider()),
         ChangeNotifierProvider(create: (_) => NodeComponentIndexProvider(0)),
+        ChangeNotifierProvider(create: (_)=> InspectorToolsProvider()),
         ChangeNotifierProvider(create: (context) {
           final entityManager =
               Provider.of<EntityManager>(context, listen: false);

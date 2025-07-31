@@ -8,6 +8,8 @@ import 'package:scratch_clone/node_feature/data/flow_control_nodes/else_node.dar
 import 'package:scratch_clone/node_feature/data/flow_control_nodes/if_node.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
 import 'package:scratch_clone/node_feature/data/node_types.dart';
+import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/move_for_node.dart';
+import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/move_towards_node.dart';
 import 'package:scratch_clone/node_feature/data/time_related_nodes/wait_for_node.dart';
 import 'package:scratch_clone/node_feature/presentation/output_node_widgets/branch_node_widget.dart';
 import 'package:scratch_clone/save_load_project_feature.dart/json_helpers.dart';
@@ -43,11 +45,14 @@ class BranchNode extends OutputNode {
       }
 
       // Handle wait node - stay on current node
-      if (_currentBranchNode is WaitForNode &&
-          result is Result<bool> &&
-          result.result == false) {
-        return Result.success(result: false); // Still waiting, don't advance
+     if (result is Result<bool> && result.result == false) {
+      // Node is still in progress, stay on this node
+      if (_currentBranchNode is WaitForNode || 
+          _currentBranchNode is MoveTowardsNode || 
+          _currentBranchNode is MoveForSecondsNode) {
+        return Result.success(result: false); // Branch still in progress
       }
+    }
 
       // Handle IfNode false branch
       if (_currentBranchNode is IfNode &&
@@ -64,12 +69,39 @@ class BranchNode extends OutputNode {
         }
       }
 
+      if (result is Result<bool> && result.result == true) {
+      // for time nodes like wait for node, move towards node we need to reset when they are completed
+      _currentBranchNode!.reset();
+      
+      // Move to next node
       _currentBranchNode = _currentBranchNode!.child;
+      
+      // If no more nodes, branch is complete
+      if (_currentBranchNode == null) {
+        return Result.success(result: true); // Branch completed
+      }
+      
+      // Continue to next node on next frame
+     break;
     }
 
-    // Branch completed, reset for next iteration
-    _currentBranchNode = null;
-    return Result.success(result: true); // Finished branch
+    // For other node types, move to next node
+    _currentBranchNode = _currentBranchNode!.child;
+    
+    // If no more nodes, branch is complete
+    if (_currentBranchNode == null) {
+      return Result.success(result: true);
+    }
+    
+    }
+    // Continue branch execution on next frame
+    return Result.success(result: false);
+  
+  }
+
+  @override
+   void reset() {
+    _currentBranchNode = null; 
   
   }
 
@@ -102,6 +134,7 @@ class BranchNode extends OutputNode {
 
     return newNode;
   }
+
 
   @override
   BranchNode copy() => copyWith();

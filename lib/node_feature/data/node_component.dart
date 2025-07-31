@@ -9,6 +9,7 @@ import 'package:scratch_clone/node_feature/data/flow_control_nodes/else_node.dar
 import 'package:scratch_clone/node_feature/data/flow_control_nodes/if_node.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
 import 'package:scratch_clone/node_feature/data/node_types.dart';
+import 'package:scratch_clone/node_feature/data/output_nodes/branch_node.dart';
 import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/move_for_node.dart';
 import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/move_towards_node.dart';
 import 'package:scratch_clone/node_feature/data/time_related_nodes/wait_for_node.dart';
@@ -187,7 +188,7 @@ class NodeComponent extends Component {
     // Check if current node is still in progress for wait nodes
     if (result is Result<bool> &&
         result.result == false &&
-        (_current is WaitForNode || _current is MoveForSecondsNode || _current is MoveTowardsNode)) {
+        (_current is WaitForNode || _current is MoveForSecondsNode || _current is MoveTowardsNode || _current is BranchNode)) {
       break; // Stay on the same node, still in progress
     }
 

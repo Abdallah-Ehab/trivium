@@ -5,10 +5,8 @@ import 'package:scratch_clone/camera_feature/data/camera_entity.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/entity/presentation/entity_renderer.dart';
+import 'package:scratch_clone/game_scene/inspector_tools_provider.dart';
 import 'package:scratch_clone/game_state/game_state.dart';
-
-
-
 
 class GameView extends StatefulWidget {
   const GameView({super.key});
@@ -19,7 +17,7 @@ class GameView extends StatefulWidget {
 
 class _GameViewState extends State<GameView> {
   bool _isPanning = false;
-
+  final Set<String> _placedTilesThisDrag = <String>{};
   @override
   void initState() {
     super.initState();
@@ -34,12 +32,16 @@ class _GameViewState extends State<GameView> {
     super.dispose();
   }
 
+  String _gridPositionKey(Offset worldPosition) {
+    final snapped = GridHelper.snapToGrid(worldPosition);
+    return '${snapped.dx.toInt()}_${snapped.dy.toInt()}';
+  }
   @override
   Widget build(BuildContext context) {
     final entityManager = context.watch<EntityManager>();
     final camera = entityManager.getActiveCamera();
     final gameState = context.watch<GameState>();
-
+    final currentTool = context.read<InspectorToolsProvider>();
     return ChangeNotifierProvider.value(
       value: camera,
       child: LayoutBuilder(
@@ -57,16 +59,31 @@ class _GameViewState extends State<GameView> {
             onScaleStart: (details) {
               _isPanning = false;
             },
-            onScaleUpdate: (details) {
-              if (details.pointerCount == 1) {
-                // Single finger - pan
-                if (!_isPanning) {
-                  _isPanning = true;
+            onScaleUpdate:(details) {
+              if (currentTool.currentTool == ToolType.pan) {
+                // Panning tool
+                if (details.pointerCount == 1) {
+                  if (!_isPanning) {
+                    _isPanning = true;
+                  }
+                  camera.pan(-details.focalPointDelta / camera.zoom);
+                } else if (details.pointerCount == 2) {
+                  camera.setZoom(details.scale);
                 }
-                camera.pan(-details.focalPointDelta / camera.zoom);
-              } else if (details.pointerCount == 2) {
-                camera.setZoom(details.scale);
+              } else if (currentTool.currentTool == ToolType.draw) {
+                // Drawing tool for drawing tiles
+                if (details.pointerCount == 1) {
+                  final worldPosition = camera.screenToWorld(details.localFocalPoint);
+                  final snappedPosition = GridHelper.snapToGrid(worldPosition);
+                  final positionKey = _gridPositionKey(worldPosition);
+                  if (!_placedTilesThisDrag.contains(positionKey)) {
+                    entityManager.copyActiveEntity(
+                      snappedPosition,
+                    );
+                  }
+                }
               }
+              // For dragging tool, let individual entities handle their own dragging
             },
             child: Consumer<CameraEntity>(
               builder: (context, camera, child) {
@@ -80,12 +97,12 @@ class _GameViewState extends State<GameView> {
                   child: ClipRect(
                     child: DragTarget<Entity>(
                       onAcceptWithDetails: (details) {
-                        entityManager.addPrefabFromDrawerAtPosition(details.data.name, camera.screenToWorld(details.offset));
+                        entityManager.addPrefabFromDrawerAtPosition(
+                            details.data.name,
+                            camera.screenToWorld(details.offset));
                       },
                       builder: (context, candidateData, rejectedData) => Stack(
                         children: [
-                         
-                          // Grid background
                           CustomPaint(
                             size: gameScreenSize,
                             painter: GameGridPainter(
@@ -93,14 +110,14 @@ class _GameViewState extends State<GameView> {
                               viewportSize: gameScreenSize,
                             ),
                           ),
-                           CustomPaint(
-                          size: gameScreenSize,
-                          painter: CameraBackgroundPainter(
-                            camera: camera,
-                            viewportSize: gameScreenSize,
+                          CustomPaint(
+                            size: gameScreenSize,
+                            painter: CameraBackgroundPainter(
+                              camera: camera,
+                              viewportSize: gameScreenSize,
+                            ),
                           ),
-                        ),
-                        //render entities here
+                          //render entities here
                           ...entityManager
                               .getAllEntitiesSortedByLayerNumber()
                               .where(
@@ -137,7 +154,6 @@ class _GameViewState extends State<GameView> {
     return camera.isRectVisible(entityRect);
   }
 }
-
 
 class GameGridPainter extends CustomPainter {
   final double gridSize;
@@ -202,3 +218,14 @@ class GameGridPainter extends CustomPainter {
   }
 }
 
+
+class GridHelper {
+  static const double gridSize = 100.0;
+  
+  static Offset snapToGrid(Offset position) {
+    return Offset(
+      (position.dx / gridSize).round() * gridSize,
+      (position.dy / gridSize).round() * gridSize,
+    );
+  }
+}

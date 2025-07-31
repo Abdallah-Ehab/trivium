@@ -3,8 +3,9 @@ import 'package:scratch_clone/core/ui_widgets/pixelated_buttons.dart';
 import 'package:scratch_clone/core/ui_widgets/pixelated_text_feild.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
-import 'package:scratch_clone/ui_element/ui_button/data/abstract_button.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
+import 'package:scratch_clone/ui_element/ui_button/data/button_types.dart';
+import 'package:scratch_clone/ui_element/ui_button/data/hold_button.dart';
 
 
 
@@ -22,6 +23,7 @@ class _ButtonConfigDialogState extends State<ButtonConfigDialog> {
   late TextEditingController variableController;
   late TextEditingController labelController;
   late Color selectedColor;
+  late ButtonType selectedButtonType;
   String? error;
 
   @override
@@ -31,6 +33,7 @@ class _ButtonConfigDialogState extends State<ButtonConfigDialog> {
     variableController = TextEditingController(text: widget.buttonElement.variableName);
     labelController = TextEditingController(text: widget.buttonElement.label ?? '');
     selectedColor = widget.buttonElement.color ?? Colors.blue;
+    selectedButtonType = widget.buttonElement.buttonType;
   }
 
   @override
@@ -103,6 +106,19 @@ class _ButtonConfigDialogState extends State<ButtonConfigDialog> {
     return false;
   }
 
+  String _getButtonTypeDisplayName(ButtonType type) {
+    switch (type) {
+      case ButtonType.normal:
+        return 'Normal (200ms)';
+      case ButtonType.fast:
+        return 'Fast (25ms)';
+      case ButtonType.long:
+        return 'Long (1000ms)';
+      case ButtonType.instant:
+        return 'Instant (0ms)';
+    }
+  }
+
   void _submit() {
     final entityName = entityController.text.trim();
     final variableName = variableController.text.trim();
@@ -127,6 +143,7 @@ class _ButtonConfigDialogState extends State<ButtonConfigDialog> {
     widget.buttonElement.setVariableName(variableName);
     widget.buttonElement.setLabel(label);
     widget.buttonElement.setColor(selectedColor);
+    widget.buttonElement.setButtonType(selectedButtonType);
     Navigator.pop(context);
   }
 
@@ -194,6 +211,47 @@ class _ButtonConfigDialogState extends State<ButtonConfigDialog> {
               onChanged: (value) {},
               hintText: 'Button Label',
               controller: labelController,
+            ),
+            SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.white, width: 2),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<ButtonType>(
+                  value: selectedButtonType,
+                  dropdownColor: Color(0xFF222222),
+                  icon: Icon(Icons.arrow_drop_down, color: Colors.white),
+                  style: TextStyle(
+                    fontFamily: 'PressStart2P',
+                    fontSize: 12,
+                    color: Colors.white,
+                  ),
+                  items: ButtonType.values.map((ButtonType type) {
+                    return DropdownMenuItem<ButtonType>(
+                      value: type,
+                      child: Text(
+                        _getButtonTypeDisplayName(type),
+                        style: TextStyle(
+                          fontFamily: 'PressStart2P',
+                          fontSize: 12,
+                          color: Colors.white,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (ButtonType? newValue) {
+                    if (newValue != null) {
+                      setState(() {
+                        selectedButtonType = newValue;
+                      });
+                    }
+                  },
+                ),
+              ),
             ),
             SizedBox(height: 16),
             GestureDetector(

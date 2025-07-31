@@ -15,7 +15,7 @@ import 'package:scratch_clone/entity/data/light_entity.dart';
 import 'dart:ui' as ui;
 
 import 'package:image/image.dart' as img;
-
+import 'package:scratch_clone/entity/presentation/add_child_dialog.dart';
 
 class EntityPropertiesWidget extends StatefulWidget {
   final Entity entity;
@@ -52,9 +52,9 @@ class EntityPropertiesWidgetState extends State<EntityPropertiesWidget> {
     rotationController =
         TextEditingController(text: entity.rotation.toStringAsFixed(2));
     widthController =
-        TextEditingController(text: entity.widthScale.toStringAsFixed(2));
+        TextEditingController(text: entity.width.toStringAsFixed(2));
     heightController =
-        TextEditingController(text: entity.heigthScale.toStringAsFixed(2));
+        TextEditingController(text: entity.height.toStringAsFixed(2));
   }
 
   void _updateControllers() {
@@ -65,8 +65,8 @@ class EntityPropertiesWidgetState extends State<EntityPropertiesWidget> {
     xController.text = entity.position.dx.toStringAsFixed(2);
     yController.text = entity.position.dy.toStringAsFixed(2);
     rotationController.text = entity.rotation.toStringAsFixed(2);
-    widthController.text = entity.widthScale.toStringAsFixed(2);
-    heightController.text = entity.heigthScale.toStringAsFixed(2);
+    widthController.text = entity.width.toStringAsFixed(2);
+    heightController.text = entity.height.toStringAsFixed(2);
   }
 
   @override
@@ -176,7 +176,7 @@ class EntityPropertiesWidgetState extends State<EntityPropertiesWidget> {
                       PixelatedTextFormField(
                         label: 'W',
                         controller: widthController,
-                        hintText: 'Width Scale',
+                        hintText: 'Width',
                         keyboardType: TextInputType.number,
                         onFieldSubmitted: (value) {
                           final width = double.tryParse(value);
@@ -285,9 +285,9 @@ class EntityPropertiesWidgetState extends State<EntityPropertiesWidget> {
                           );
                         }),
                       ),
-                      if(entity is CameraEntity)...[
-                       const SizedBox(height: 16),
-                       const Text(
+                      if (entity is CameraEntity) ...[
+                        const SizedBox(height: 16),
+                        const Text(
                           'Background',
                           style: TextStyle(
                             fontFamily: 'PressStart2P',
@@ -295,30 +295,35 @@ class EntityPropertiesWidgetState extends State<EntityPropertiesWidget> {
                             color: Colors.black,
                           ),
                         ),
-                        PixelArtButton(text: 'background', callback: ()async{
-                          final result = await FilePicker.platform.pickFiles(type: FileType.image,allowMultiple: false);
-                          if (result == null || result.files.isEmpty) return;
-                          final bytes = await File(result.paths.first!).readAsBytes();
-                          final decoded = img.decodeImage(bytes);
-                            if (decoded == null) return;
+                        PixelArtButton(
+                            text: 'background',
+                            callback: () async {
+                              final result = await FilePicker.platform
+                                  .pickFiles(
+                                      type: FileType.image,
+                                      allowMultiple: false);
+                              if (result == null || result.files.isEmpty) {
+                                return;
+                              }
+                              final bytes =
+                                  await File(result.paths.first!).readAsBytes();
+                              final decoded = img.decodeImage(bytes);
+                              if (decoded == null) return;
 
-                            final resized = img.copyResize(decoded,
-                                width: 140, height: 140);
-                            final pngBytes = img.encodePng(resized);
+                              final resized = img.copyResize(decoded,
+                                  width: 140, height: 140);
+                              final pngBytes = img.encodePng(resized);
 
-                        
-
-                            // Convert to ui.Image
-                            final codec = await ui.instantiateImageCodec(
-                                Uint8List.fromList(pngBytes));
-                            final frameInfo = await codec.getNextFrame();
-                            final image = frameInfo.image;
-                            entity.setBackgroundImage(image);
-                            
-                        }, fontsize: 12)
-
-                      ]
-                      ,if (entity is LightEntity) ...[
+                              // Convert to ui.Image
+                              final codec = await ui.instantiateImageCodec(
+                                  Uint8List.fromList(pngBytes));
+                              final frameInfo = await codec.getNextFrame();
+                              final image = frameInfo.image;
+                              entity.setBackgroundImage(image);
+                            },
+                            fontsize: 12)
+                      ],
+                      if (entity is LightEntity) ...[
                         const SizedBox(height: 16),
                         const Text(
                           'Light Properties',
@@ -393,7 +398,7 @@ class EntityPropertiesWidgetState extends State<EntityPropertiesWidget> {
                                 style: TextStyle(color: Colors.black)),
                             PixelatedSlider(
                               min: 0,
-                              max: 1,
+                              max: 50,
                               divisions: 50,
                               value: (widget.entity as LightEntity).intensity,
                               onChanged: (value) {
@@ -413,8 +418,8 @@ class EntityPropertiesWidgetState extends State<EntityPropertiesWidget> {
                             PixelatedSlider(
                               label: 'radius',
                               min: 0,
-                              max: 200,
-                              divisions: 200,
+                              max: 1000,
+                              divisions: 1000,
                               value: (widget.entity as LightEntity).radius,
                               onChanged: (value) {
                                 entity.setRadius(value);
@@ -427,6 +432,34 @@ class EntityPropertiesWidgetState extends State<EntityPropertiesWidget> {
                   ),
                 ),
               ),
+              const SizedBox(height: 16),
+
+              PixelArtButton(
+                text: 'Add Child',
+                fontsize: 12,
+                callback: () {
+                  showDialog(
+                    context: context,
+                    builder: (_) => AddChildDialog(
+                      onSubmit: (childName) {
+                        
+                        
+                          entity.addChild(childName);
+                          
+                        
+                      },
+                    ),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 16),
+
+              // Children Panel
+              buildChildrenPanel(
+                title: 'Children',
+                children: entity.children,
+              ),
             ],
           );
         },
@@ -434,3 +467,84 @@ class EntityPropertiesWidgetState extends State<EntityPropertiesWidget> {
     );
   }
 }
+
+Widget buildChildrenPanel({
+  required String title,
+  required List<Entity> children,
+}) {
+  bool isExpanded = true;
+
+  return StatefulBuilder(
+    builder: (context, setState) {
+      return Container(
+        margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xff333333),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontFamily: 'PressStart2P',
+                      fontSize: 12,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () {
+                    setState(() {
+                      isExpanded = !isExpanded;
+                    });
+                  },
+                  icon: Icon(
+                    isExpanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOut,
+              child: Visibility(
+                visible: isExpanded,
+                maintainState: true,
+                maintainAnimation: true,
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: children.length,
+                  itemBuilder: (context, index) {
+                    final child = children[index];
+                    return ListTile(
+                      dense: true,
+                      title: Text(
+                        child.name,
+                        style: const TextStyle(
+                          fontFamily: 'PressStart2P',
+                          fontSize: 12,
+                          color: Colors.white,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+

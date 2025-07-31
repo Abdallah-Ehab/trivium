@@ -1,4 +1,6 @@
 
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/result.dart';
@@ -13,20 +15,24 @@ class MoveTowardsNode extends InputNodeWithValue{
   double speed;
   double targetX;
   double targetY;
+  bool checkXOnly;
+  bool checkYOnly;
 
   Duration? _lastUpdate;
 
-  MoveTowardsNode({
+   MoveTowardsNode({
     this.speed = 100.0,
     this.targetX = 0.0,
     this.targetY = 0.0,
+    this.checkXOnly = false,
+    this.checkYOnly = false,
     super.position = Offset.zero,
   }) : super(
           image: 'assets/icons/moveNode.png',
           connectionPoints: [],
           color: Colors.blue,
           width: 200,
-          height: 200,
+          height: 280,
         ) {
     connectionPoints = [
       ConnectConnectionPoint(position: Offset.zero, isTop: true, width: 30, ownerNode: this),
@@ -50,15 +56,21 @@ class MoveTowardsNode extends InputNodeWithValue{
 
   @override
   Result<bool> execute([Entity? activeEntity, Duration? dt]) {
+    if(activeEntity == null){
+      log('active entity is null');
+    }
+    if(dt == null){
+      log('dt is null');
+    }
     if (activeEntity == null || dt == null) {
       return Result.failure(errorMessage: "No entity or delta time");
     }
 
     final targetXValue = _getValueFromPoint(connectionPoints[2] as ValueConnectionPoint, activeEntity) ?? targetX;
     final targetYValue = _getValueFromPoint(connectionPoints[3] as ValueConnectionPoint, activeEntity) ?? targetY;
-    final customSpeed = _getValueFromPoint(connectionPoints[4] as ValueConnectionPoint, activeEntity);
+    
 
-    final effectiveSpeed = customSpeed ?? speed;
+    final effectiveSpeed = speed;
 
     if (_lastUpdate == null) {
       _lastUpdate = dt;
@@ -73,7 +85,15 @@ class MoveTowardsNode extends InputNodeWithValue{
     final current = activeEntity.position;
     final target = Offset(targetXValue, targetYValue);
     final direction = target - current;
-    final distance = direction.distance;
+    
+    double distance;
+    if (checkXOnly) {
+      distance = (direction.dx).abs(); // Only horizontal distance
+    } else if (checkYOnly) {
+      distance = (direction.dy).abs(); // Only vertical distance
+    } else {
+      distance = direction.distance; // Full euclidean distance
+    }
 
     if (distance < 0.1) {
       reset();
@@ -133,6 +153,18 @@ class MoveTowardsNode extends InputNodeWithValue{
     );
   }
 
+  void setCheckXOnly(bool value) {
+    checkXOnly = value;
+    if (value) checkYOnly = false; 
+    notifyListeners();
+  }
+
+  void setCheckYOnly(bool value) {
+    checkYOnly = value;
+    if (value) checkXOnly = false;
+    notifyListeners();
+  }
+
   @override
   MoveTowardsNode copyWith({
     Offset? position,
@@ -146,11 +178,15 @@ class MoveTowardsNode extends InputNodeWithValue{
     double? speed,
     double? targetX,
     double? targetY,
+    bool? checkXOnly,
+    bool? checkYOnly,
   }) {
     final newNode = MoveTowardsNode(
       speed: speed ?? this.speed,
       targetX: targetX ?? this.targetX,
       targetY: targetY ?? this.targetY,
+      checkXOnly: checkXOnly ?? this.checkXOnly,
+      checkYOnly: checkYOnly ?? this.checkYOnly,
       position: position ?? this.position,
     )
       ..isConnected = isConnected ?? this.isConnected
@@ -174,14 +210,19 @@ class MoveTowardsNode extends InputNodeWithValue{
     map['speed'] = speed;
     map['targetX'] = targetX;
     map['targetY'] = targetY;
+    map['checkXOnly'] = checkXOnly;
+    map['checkYOnly'] = checkYOnly;
     return map;
   }
+
 
   static MoveTowardsNode fromJson(Map<String, dynamic> json) {
     final node = MoveTowardsNode(
       speed: (json['speed'] as num).toDouble(),
       targetX: (json['targetX'] as num?)?.toDouble() ?? 0.0,
       targetY: (json['targetY'] as num?)?.toDouble() ?? 0.0,
+      checkXOnly: json['checkXOnly'] as bool? ?? false,
+      checkYOnly: json['checkYOnly'] as bool? ?? false,
       position: OffsetJson.fromJson(json['position']),
     )
       ..id = json['id']

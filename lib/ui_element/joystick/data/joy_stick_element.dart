@@ -6,8 +6,8 @@ import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/ui_element/joystick/presentation/joy_stick_control_panel.dart';
 import 'package:scratch_clone/ui_element/joystick/presentation/my_joy_stick_widget.dart';
-import 'package:scratch_clone/ui_element/ui_button/presentation/add_ui_element_button.dart';
 import 'package:scratch_clone/ui_element/ui_element.dart';
+import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 
 // so I'm thinking about adding something new the ui elements the ui elements interact with the entity and its variables 
 // for example when you think about a health bar (the player,health variable)
@@ -44,7 +44,7 @@ class JoyStickElement extends UIElement with ChangeNotifier {
     
     // Then check entity variables
     if (entity != null && entity.variables.containsKey(variableName)) {
-      entity.setVariableXToValueY(variableName, value);
+      entity.modifyVariableXToValueY(variableName, value);
     }
   }
   
@@ -99,7 +99,7 @@ class JoyStickElement extends UIElement with ChangeNotifier {
   @override
   Map<String, dynamic> toJson() {
     return {
-      'type': type.toString(),
+      'type': type.name,
       'alignment': alignmentToJson(alignment),
       'entityName': entityName,
       'xValue': xValue,

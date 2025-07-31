@@ -1,18 +1,19 @@
+
 import 'dart:developer';
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:scratch_clone/animation_editor/data/sketch_model.dart';
 import 'package:scratch_clone/animation_feature/data/animation_controller_component.dart';
 import 'package:scratch_clone/animation_feature/data/animation_track.dart';
 import 'package:scratch_clone/camera_feature/data/camera_entity.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/entity/data/light_entity.dart';
+import 'package:scratch_clone/game_scene/inspector_tools_provider.dart';
 import 'package:scratch_clone/game_state/game_state.dart';
 import 'package:scratch_clone/physics_feature/data/collider_component.dart';
 import 'package:scratch_clone/physics_feature/presentation/collider_widget.dart';
+
 
 class GameEntityRenderer extends StatefulWidget {
   final Entity entity;
@@ -45,71 +46,98 @@ class _GameEntityRendererState extends State<GameEntityRenderer> {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider.value(
       value: widget.entity,
-      child: Consumer2<Entity, CameraEntity>(
-        builder: (context, entity, camera, child) {
+      child: Consumer3<Entity, CameraEntity, InspectorToolsProvider>(
+        builder: (context, entity, camera, toolManager, child) {
           final screenPosition = camera.worldToScreen(entity.position);
-          final collider = entity.getComponent<ColliderComponent>();
-          final Offset colliderScreenPosition;
-          if (collider != null) {
-            colliderScreenPosition = camera.worldToScreen(collider.offset);
-          }
+
           return Positioned(
             left: screenPosition.dx,
             top: screenPosition.dy,
             child: Transform.scale(
               scale: camera.zoom,
               alignment: Alignment.topLeft,
-              child: GestureDetector(
-                onTap: () {
-                  if (widget.gameState.isPlaying) {
-                    entity.setVariableXToValueY('ontap', true);
-                    Future.delayed(const Duration(milliseconds: 50), () {
-                      entity.setVariableXToValueY('ontap', false);
-                    });
-                  } else {
-                    widget.entityManager.activeEntity = entity;
-                  }
-                },
-                onPanStart: (details) {
-                  if (!widget.gameState.isPlaying) {
-                    _isDragging = true;
-                    widget.onPanStart?.call();
-                  }
-                },
-                onPanUpdate: (details) {
-                  if (!widget.gameState.isPlaying && _isDragging) {
-                    // Convert screen delta to world delta
-                    final worldDelta = details.delta / camera.zoom;
-                    final newPosition = entity.position + worldDelta;
-
-                    entity.teleport(dx: newPosition.dx, dy: newPosition.dy);
-                  }
-                },
-                onPanEnd: (details) {
-                  _isDragging = false;
-                },
-                child: Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.identity()
-                    ..rotateZ(entity.rotation * math.pi/180)
-                    ..scale(
-                      entity.isFlippedX ? -1.0 : 1.0, // Horizontal flip
-                      entity.isFlippedY ? -1.0 : 1.0, // Vertical flip
+              child: toolManager.currentTool == ToolType.drag
+                  ? GestureDetector(
+                      onTap: () => _handleTap(entity),
+                      onPanStart: (details) => _handlePanStart(details),
+                      onPanUpdate: (details) =>
+                          _handlePanUpdate(details, entity, camera),
+                      onPanEnd: (details) => _handlePanEnd(details),
+                      child: _buildTransformedEntity(entity),
+                    )
+                  : IgnorePointer(
+                      child: _buildTransformedEntity(entity),
                     ),
-                  child: EntityContentRenderer(
-                    entity: entity,
-                    lights: widget.lights,
-                    gameState : widget.gameState,
-                  ),
-                ),
-              ),
             ),
           );
         },
       ),
     );
   }
+
+  Widget _buildTransformedEntity(Entity entity) {
+    return Transform(
+      alignment: Alignment.center,
+      transform: Matrix4.identity()
+        ..rotateZ(entity.rotation * math.pi / 180)
+        ..scale(
+          entity.isFlippedX ? -1.0 : 1.0,
+          entity.isFlippedY ? -1.0 : 1.0,
+        ),
+      child: EntityContentRenderer(
+        entity: entity,
+        lights: widget.lights,
+        gameState: widget.gameState,
+      ),
+    );
+  }
+
+  void _handleTap(Entity entity) {
+    final toolManager = context.read<InspectorToolsProvider>();
+    if (widget.gameState.isPlaying) {
+      entity.modifyVariableXToValueY('ontap', true);
+      Future.delayed(const Duration(milliseconds: 50), () {
+        entity.modifyVariableXToValueY('ontap', false);
+      });
+    } else {
+      if (toolManager.currentTool == ToolType.drag) {
+        widget.entityManager.activeEntity = entity;
+      }
+    }
+  }
+
+  void _handlePanStart(DragStartDetails details) {
+    final toolManager = context.read<InspectorToolsProvider>();
+    if (!widget.gameState.isPlaying &&
+        toolManager.currentTool == ToolType.drag) {
+      _isDragging = true;
+      widget.onPanStart?.call();
+    }
+  }
+
+  void _handlePanUpdate(
+    DragUpdateDetails details,
+    Entity entity,
+    CameraEntity camera,
+  ) {
+    final toolManager = context.read<InspectorToolsProvider>();
+    if (!widget.gameState.isPlaying &&
+        toolManager.currentTool == ToolType.drag &&
+        _isDragging) {
+      final worldDelta = details.delta / camera.zoom;
+      final newPosition = entity.position + worldDelta;
+      entity.teleport(dx: newPosition.dx, dy: newPosition.dy);
+    }
+  }
+
+  void _handlePanEnd(DragEndDetails details) {
+    final toolManager = context.read<InspectorToolsProvider>();
+    if (toolManager.currentTool == ToolType.drag) {
+      _isDragging = false;
+    }
+  }
 }
+
 
 class EntityContentRenderer extends StatelessWidget {
   final Entity entity;
@@ -129,6 +157,7 @@ class EntityContentRenderer extends StatelessWidget {
     final colliderComponent = entity.getComponent<ColliderComponent>();
 
     Widget animationWidget;
+    
     if (animationController != null) {
       animationWidget = ChangeNotifierProvider.value(
         value: animationController,
@@ -199,6 +228,8 @@ class EntityContentRenderer extends StatelessWidget {
       ],
     );
   }
+
+  
 }
 
 
@@ -316,7 +347,7 @@ class EntityPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
-// Helper class to to calculate light stuff
+
 class LightingCalculator {
   static Offset getEntityCenter(Entity entity) {
     return Offset(
@@ -339,7 +370,6 @@ class LightingCalculator {
         .where((light) {
           final lightCenter = getEntityCenter(light);
           final distance = (entityCenter - lightCenter).distance;
-          // Use the light's radius as the threshold (no extra buffer needed)
           return distance <= light.radius;
         })
         .toList();
@@ -349,7 +379,11 @@ class LightingCalculator {
     if (lights.isEmpty) return Colors.transparent;
 
     final entityCenter = getEntityCenter(entity);
-    Color finalLightColor = Colors.transparent;
+    
+    // Start with black (no light)
+    double totalRed = 0.0;
+    double totalGreen = 0.0;
+    double totalBlue = 0.0;
 
     for (var lightEntity in lights) {
       final lightCenter = getEntityCenter(lightEntity);
@@ -357,14 +391,43 @@ class LightingCalculator {
 
       if (distance > lightEntity.radius) continue;
 
+      // Calculate intensity factor
       double intensityFactor = (1 - (distance / lightEntity.radius)) * lightEntity.intensity;
-      finalLightColor = Color.alphaBlend(
-        lightEntity.color.withAlpha((intensityFactor * 255).toInt()),
-        finalLightColor,
-      );
+      log('intensity factor is $intensityFactor');
+      //normalise the color
+      final lightColor = lightEntity.color;
+      final red = lightColor.r;
+      final green = lightColor.g;
+      final blue = lightColor.b;
+      log('lightentity.color is $lightColor');
+      log('red is $red');
+      log('green is $green');
+      log('blue is $blue');
+      // note to self : intensity factor is between 0 and 1
+      totalRed += red * intensityFactor;
+      totalGreen += green * intensityFactor;
+      totalBlue += blue * intensityFactor;
     }
 
-    return finalLightColor;
+    totalRed = totalRed.clamp(0.1, 1.0);
+    totalGreen = totalGreen.clamp(0.1, 1.0);
+    totalBlue = totalBlue.clamp(0.1, 1.0);
+
+    // If no light contribution, return transparent
+    if (totalRed == 0.0 && totalGreen == 0.0 && totalBlue == 0.0) {
+      return Colors.transparent;
+    }
+
+    log('totalRed is $totalRed');
+    log('totalBlue is $totalBlue');
+    log('totalGreen is $totalGreen');
+
+    return Color.fromARGB(
+      255,
+      (totalRed * 255).toInt(),
+      (totalGreen * 255).toInt(),
+      (totalBlue * 255).toInt(),
+    );
   }
 }
 
@@ -406,7 +469,7 @@ class LightingConsumer extends StatelessWidget {
       return child;
     }
 
-    // Get lights that could potentially affect this entity
+  
     final relevantLights = lights
         .whereType<LightEntity>()
         .where((light) {
@@ -419,16 +482,39 @@ class LightingConsumer extends StatelessWidget {
       return child;
     }
 
-    return MultiProvider(
-      providers: relevantLights
-          .map((light) => ChangeNotifierProvider.value(value: light))
-          .toList(),
-      child: Consumer<Entity>(
-        builder: (context, _, __) {
-          return applyLightingToEntity(
-            child: child,
-            entity: entity,
-            lights: lights,
+    // If there's only one relevant light, use Consumer2
+    // if (relevantLights.length == 1) {
+    //   return ChangeNotifierProvider.value(
+    //     value: relevantLights.first,
+    //     child: Consumer2<Entity, LightEntity>(
+    //       builder: (context, entity, light, _) {
+    //         return applyLightingToEntity(
+    //           child: child,
+    //           entity: entity,
+    //           lights: lights,
+    //         );
+    //       },
+    //     ),
+    //   );
+    // }
+
+    //for multiple lights we need to consume all of them
+    return ChangeNotifierProvider.value(
+      value: entity,
+      child: relevantLights.fold<Widget>(
+        child,
+        (Widget currentChild, LightEntity light) {
+          return ChangeNotifierProvider.value(
+            value: light,
+            child: Consumer2<Entity, LightEntity>(
+              builder: (context, entity, lightEntity, _) {
+                return applyLightingToEntity(
+                  child: currentChild,
+                  entity: entity,
+                  lights: lights,
+                );
+              },
+            ),
           );
         },
       ),

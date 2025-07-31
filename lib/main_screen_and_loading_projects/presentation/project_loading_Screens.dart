@@ -222,7 +222,7 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
                 const SizedBox(height: 16),
                 const Center(
                   child: Text(
-                    "Alpha",
+                    "Trivium",
                     style: TextStyle(
                       fontFamily: "PressStart2P",
                       fontSize: 48,

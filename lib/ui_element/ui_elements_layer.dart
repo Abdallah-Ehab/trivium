@@ -7,7 +7,7 @@ class UIElementsLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final uiManager = context.watch<UiElementManager>();
+    final uiManager = context.read<UiElementManager>();
     return Stack(
       children: uiManager.uiElements.entries.map((entry) {
         final uiElement = entry.value;

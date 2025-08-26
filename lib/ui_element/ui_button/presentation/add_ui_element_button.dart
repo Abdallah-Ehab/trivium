@@ -23,7 +23,7 @@ class AddUIElementButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final uiElementManager = context.watch<UiElementManager>();
+    final uiElementManager = context.read<UiElementManager>();
     return PixelArtButton(
       
       text: "Add UI Element",
@@ -34,7 +34,6 @@ class AddUIElementButton extends StatelessWidget {
         ).then((element) {
           if (element != null && element is UIElement) {
             uiElementManager.addUiElement(element.type.name, element);
-          
           }
         });
       }, fontsize: 16,

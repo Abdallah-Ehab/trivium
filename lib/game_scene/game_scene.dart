@@ -38,6 +38,7 @@ class _GameSceneState extends State<GameScene> {
           resizeToAvoidBottomInset: false,
           backgroundColor: Colors.black,
           appBar: AppBar(
+            automaticallyImplyLeading: false,
             iconTheme: const IconThemeData(color: Colors.white),
             actions: [
               EntitySelectorArrows(),

@@ -29,7 +29,9 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
 
   Future<void> writeJsonFile(String fileName, Map<String, dynamic> content) async {
     final supabase = Supabase.instance.client;
-    final uid = supabase.auth.currentUser!.id;
+    log('${supabase.auth.currentUser?.id}');
+
+    final uid = supabase.auth.currentUser?.id;
     final dir = await getApplicationDocumentsDirectory();
     final userDir = Directory('${dir.path}/$uid');
     if (!await userDir.exists()) {
@@ -225,7 +227,7 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
                     "Trivium",
                     style: TextStyle(
                       fontFamily: "PressStart2P",
-                      fontSize: 48,
+                      fontSize: 40,
                       color: Colors.white,
                     ),
                   ),

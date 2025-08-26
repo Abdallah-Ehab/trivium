@@ -170,7 +170,10 @@ abstract class Entity with ChangeNotifier {
         component.reset();
       }
     });
-    P
+     _dirtyVariables.forEach((key,value){
+      variables[key] = value;
+    });
+    _dirtyVariables.clear();
     notifyListeners();
   }
 

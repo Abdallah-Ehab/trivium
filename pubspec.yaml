@@ -1,5 +1,5 @@
 name: scratch_clone
-description: "A new Flutter project."
+description: "Trivium: a 2D game engine and visual-programming environment for mobile."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
 version: 1.0.0+1

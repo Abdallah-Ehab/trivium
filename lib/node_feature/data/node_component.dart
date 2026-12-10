@@ -107,33 +107,20 @@ class NodeComponent extends Component {
       }
     }
 
-    // 3rd pass to connect value nodes
-    final allPoints = nodeList
-        .whereType<InputNodeWithValue>()
-        .expand((n) => n.connectionPoints)
+    // Third pass: restore value wires. They connect socket to socket (not
+    // node to node), so look sockets up by the ids that toJson saved.
+    final valuePoints = nodeList
+        .expand((node) => node.connectionPoints)
         .whereType<ValueConnectionPoint>()
         .toList();
-    final idToPoint = {
-      for (final p in allPoints) p.id: p,
-    };
+    final valuePointById = {for (final point in valuePoints) point.id: point};
 
-    for (final point in allPoints) {
-     final dynamic p = point;
-
-      final sourceId = p.sourcePointId;
-      final destinationId = p.destinationPointId;
-
-      if (sourceId != null && idToPoint[sourceId] is ValueConnectionPoint) {
-        p.sourcePoint = idToPoint[sourceId] as ValueConnectionPoint;
-      }
-
-      if (destinationId != null &&
-          idToPoint[destinationId] is ValueConnectionPoint) {
-        p.destinationPoint = idToPoint[destinationId] as ValueConnectionPoint;
-      }
-
-      // Mark connection state
-      point.isConnected = p.sourcePoint != null;
+    for (final point in valuePoints) {
+      final source = valuePointById[point.sourcePointId];
+      final destination = valuePointById[point.destinationPointId];
+      if (source != null) point.sourcePoint = source;
+      if (destination != null) point.destinationPoint = destination;
+      point.isConnected = point.sourcePoint != null;
     }
     return NodeComponent(
       isActive: json['isActive'] as bool? ?? true,

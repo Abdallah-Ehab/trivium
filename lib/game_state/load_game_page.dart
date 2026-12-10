@@ -1,3 +1,4 @@
+import 'package:scratch_clone/core/app_config.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:developer';
@@ -98,7 +99,7 @@ class _GameLoaderPageState extends State<GameLoaderPage> {
 
 
   Future<String> _loadGameJsonFromFile(String filename) async {
-    final uid = Supabase.instance.client.auth.currentUser?.id;
+    final uid = AppConfig.userId;
     if (uid == null) {
       return Future.error('User not authenticated');
     }

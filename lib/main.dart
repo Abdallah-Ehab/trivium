@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
-import 'package:scratch_clone/core/api_keys.dart';
+import 'package:scratch_clone/core/app_config.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/game_error.dart';
 import 'package:scratch_clone/game_scene/inspector_tools_provider.dart';
@@ -17,8 +17,10 @@ import 'login_and_signup/presentation/cubit/storage_cubit.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(
-      url: ApiKeys.url, anonKey: ApiKeys.anon_key, debug: true);
+  if (!AppConfig.isOffline) {
+    await Supabase.initialize(
+        url: AppConfig.supabaseUrl, anonKey: AppConfig.supabaseAnonKey);
+  }
   runApp(const TestApp());
 }
 
@@ -45,7 +47,7 @@ class TestApp extends StatelessWidget {
       child: MultiBlocProvider(
         providers: [
           BlocProvider(
-            create: (context) => AuthCubit(Supabase.instance.client),
+            create: (context) => AuthCubit(AppConfig.isOffline ? null : Supabase.instance.client),
           ),
           BlocProvider(
             create: (context) => StorageCubit(),

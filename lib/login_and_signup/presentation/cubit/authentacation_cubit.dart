@@ -22,10 +22,17 @@ class AuthError extends AuthState {
 //the cubit
 
 class AuthCubit extends Cubit<AuthState> {
-  final SupabaseClient _supabase;
-  late final StreamSubscription _authSub;
+  final SupabaseClient? _client;
+  StreamSubscription? _authSub;
+  SupabaseClient get _supabase => _client!;
 
-  AuthCubit(this._supabase) : super(AuthInitial()) {
+  /// In offline mode [client] is null: there is no account, so the cubit
+  /// stays [Unauthenticated] and the app skips the login screen.
+  AuthCubit(this._client) : super(AuthInitial()) {
+    if (_client == null) {
+      emit(Unauthenticated());
+      return;
+    }
     // Check current session at startup
     final session = _supabase.auth.currentSession;
     if (session?.user != null) {
@@ -99,7 +106,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   @override
   Future<void> close() {
-    _authSub.cancel();
+    _authSub?.cancel();
     return super.close();
   }
 

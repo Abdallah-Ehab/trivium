@@ -1,3 +1,4 @@
+import 'package:scratch_clone/core/app_config.dart';
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
@@ -28,10 +29,7 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
   final TextEditingController _projectNameController = TextEditingController();
 
   Future<void> writeJsonFile(String fileName, Map<String, dynamic> content) async {
-    final supabase = Supabase.instance.client;
-    log('${supabase.auth.currentUser?.id}');
-
-    final uid = supabase.auth.currentUser?.id;
+    final uid = AppConfig.userId;
     final dir = await getApplicationDocumentsDirectory();
     final userDir = Directory('${dir.path}/$uid');
     if (!await userDir.exists()) {
@@ -58,8 +56,7 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
   }
 
   Future<void> loadProjects() async {
-    final supabase = Supabase.instance.client;
-    final uid = supabase.auth.currentUser!.id;
+    final uid = AppConfig.userId!;
     final dir = await getApplicationDocumentsDirectory();
     final userDir = Directory('${dir.path}/$uid');
 
@@ -86,7 +83,8 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
     }
 
     // Load cloud file names
-    try {
+    if (!AppConfig.isOffline) try {
+      final supabase = Supabase.instance.client;
       final response =
           await supabase.storage.from('userstorage').list(path: uid);
       log('Raw response: $response'); // Log to inspect FileObject list
@@ -330,7 +328,8 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
                                   .downloadJson(name);
                               if (!success) {
                                 // Show user feedback if download fails
-                                ScaffoldMessenger.of(context).showSnackBar(
+                                // (offline, "not saved yet" just means a new project)
+                                if (!AppConfig.isOffline) ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                       content: Text(
                                           'Failed to download project from cloud')),
@@ -344,8 +343,7 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
                                 );
                                 return;
                               }
-                              final supabase = Supabase.instance.client;
-                              final uid = supabase.auth.currentUser!.id;
+                              final uid = AppConfig.userId!;
                               final dir =
                                   await getApplicationDocumentsDirectory();
                               final file = File('${dir.path}/$uid/$name.json');

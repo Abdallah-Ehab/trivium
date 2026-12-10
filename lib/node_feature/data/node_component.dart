@@ -116,10 +116,11 @@ class NodeComponent extends Component {
     final valuePointById = {for (final point in valuePoints) point.id: point};
 
     for (final point in valuePoints) {
-      final source = valuePointById[point.sourcePointId];
+      point.sourcePoint = valuePointById[point.sourcePointId];
       final destination = valuePointById[point.destinationPointId];
-      if (source != null) point.sourcePoint = source;
-      if (destination != null) point.destinationPoint = destination;
+      // Files saved before this fix store an unwired socket's own id as its
+      // destination; that is not a wire.
+      point.destinationPoint = identical(destination, point) ? null : destination;
       point.isConnected = point.sourcePoint != null;
     }
     return NodeComponent(

@@ -98,9 +98,8 @@ abstract class ConnectionPointModel {
         )
           ..id = json['id']
           ..value = null;
-        vcp.destinationPoint = vcp;
-        vcp.sourcePoint = null;
-
+        // The wires themselves are restored by NodeComponent.fromJson once
+        // every socket exists; keep their ids until then.
         vcp.sourcePointId = json['sourcePointid'];
         vcp.destinationPointId = json['destinationPointid'];
         return vcp;

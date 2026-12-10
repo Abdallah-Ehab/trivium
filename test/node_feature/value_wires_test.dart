@@ -6,12 +6,10 @@
 // Values are pulled, not pushed: when a node executes, it executes the node
 // at the other end of each connected input (recursively).
 import 'dart:convert';
-import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scratch_clone/entity/data/actor_entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
-import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/math_nodes/add_node.dart';
 import 'package:scratch_clone/node_feature/data/math_nodes/mul_node.dart';
@@ -120,11 +118,27 @@ void main() {
       expect(socket(mul, mulA).isConnected, isTrue);
     });
 
-    test('an unwired socket has no source or destination after loading', skip: 'known bug: fromJson points an unwired socket at itself', () {
+    test('an unwired socket has no source or destination after loading', () {
       final loaded = saveAndLoad(buildScoreScript().component);
       final add = nodeOfType<AddNode>(loaded);
 
       expect(socket(add, addA).sourcePoint, isNull);
+      expect(socket(add, addA).destinationPoint, isNull);
+    });
+
+    test('an old file where an unwired socket names itself still loads clean', () {
+      // Before the fix, loading pointed every unwired socket at itself and
+      // saving wrote that out as destinationPointid == its own id.
+      final json = jsonDecode(jsonEncode(buildScoreScript().component.toJson()))
+          as Map<String, dynamic>;
+      final addJson = (json['workspaceNodes'] as List)
+          .cast<Map<String, dynamic>>()
+          .firstWhere((node) => node['type'] == 'AddNode');
+      final aSocketJson = (addJson['connectionPoints'] as List)[addA] as Map;
+      aSocketJson['destinationPointid'] = aSocketJson['id'];
+
+      final add = nodeOfType<AddNode>(NodeComponent.fromJson(json));
+
       expect(socket(add, addA).destinationPoint, isNull);
     });
   });

@@ -45,41 +45,10 @@ class TeleportNode extends InputNodeWithValue {
       return Result.failure(errorMessage: "No active entity");
     }
 
-    final dxPoint = connectionPoints[1] as ValueConnectionPoint;
-    final dyPoint = connectionPoints[2] as ValueConnectionPoint;
-
-    double? dx;
-    double? dy;
-
-    if (dxPoint.sourcePoint?.ownerNode != null) {
-      final sourceResult =
-          dxPoint.sourcePoint!.ownerNode.execute(activeEntity);
-      if (sourceResult.errorMessage == null && sourceResult.result != null) {
-        final value = sourceResult.result;
-        if (value is List && dxPoint.sourcePoint!.valueIndex < value.length) {
-          dx = (value[dxPoint.sourcePoint!.valueIndex])?.toDouble();
-        } else if (value is num) {
-          dx = value.toDouble();
-        }
-      }
-    }
-
-    if (dyPoint.sourcePoint?.ownerNode != null) {
-      final sourceResult =
-          dyPoint.sourcePoint!.ownerNode.execute(activeEntity);
-      if (sourceResult.errorMessage == null && sourceResult.result != null) {
-        final value = sourceResult.result;
-        if (value is List && dyPoint.sourcePoint!.valueIndex < value.length) {
-          dy = (value[dyPoint.sourcePoint!.valueIndex])?.toDouble();
-        } else if (value is num) {
-          dy = value.toDouble();
-        }
-      }
-    }
-
-   
-      activeEntity.teleport(dx: dx ?? 0, dy: dy ?? 0);
-      return Result.success();
+    final dx = valuePlug(1).readNumber(activeEntity) ?? 0;
+    final dy = valuePlug(2).readNumber(activeEntity) ?? 0;
+    activeEntity.teleport(dx: dx, dy: dy);
+    return Result.success();
   }
 
   @override

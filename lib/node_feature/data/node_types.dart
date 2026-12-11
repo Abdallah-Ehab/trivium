@@ -37,7 +37,9 @@ mixin HasOutput on NodeModel {
 }
 
 mixin HasValue on NodeModel{
-  
+  /// The value plug at [index] in this node's connectionPoints.
+  ValueConnectionPoint valuePlug(int index) =>
+      connectionPoints[index] as ValueConnectionPoint;
 
   void connectValue(ValueConnectionPoint sourcePoint,ValueConnectionPoint destinationPoint) {
     destinationPoint.sourcePoint = sourcePoint;

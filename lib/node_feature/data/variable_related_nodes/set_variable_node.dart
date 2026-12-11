@@ -1,4 +1,3 @@
-import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -59,20 +58,10 @@ class SetVariableNode extends InputNodeWithValue {
       return Result.failure(errorMessage: "No active entity.");
     }
 
-    final inputPoint = connectionPoints[2] as ValueConnectionPoint;
-    dynamic finalValue;
-
-    if (inputPoint.sourcePoint?.ownerNode != null) {
-      final sourceResult =
-          inputPoint.sourcePoint!.ownerNode.execute(activeEntity);
-      if (sourceResult.errorMessage != null) {
-        return Result.failure(errorMessage: sourceResult.errorMessage!);
-      }
-      finalValue = sourceResult.result;
-      log('value is $value');
-    } else {
-      finalValue = value; // fallback to local field
-    }
+    final wired = valuePlug(2).read(activeEntity);
+    if (wired != null && wired.errorMessage != null) return wired;
+    // Use the wired value if there is a wire, otherwise the typed one.
+    final finalValue = wired != null ? wired.result : value;
     if (EntityManager().globalVariables.containsKey(variableName)) {
       EntityManager().setGlobalVariable(variableName, finalValue);
       return Result.success(result: "Variable '$variableName' updated.");

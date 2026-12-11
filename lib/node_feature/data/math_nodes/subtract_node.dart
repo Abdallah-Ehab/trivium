@@ -58,8 +58,8 @@ class SubtractNode extends InputNodeWithValue {
 
   @override
   Result execute([Entity? activeEntity, Duration? dt]) {
-    final left = _getValueFromInput(1, activeEntity) ?? a;
-    final right = _getValueFromInput(2, activeEntity) ?? b;
+    final left = valuePlug(1).readNumber(activeEntity) ?? a;
+    final right = valuePlug(2).readNumber(activeEntity) ?? b;
     log('left is $left');
     log('right is $right');
     final result = left - right;
@@ -67,17 +67,6 @@ class SubtractNode extends InputNodeWithValue {
     return Result.success(result: result);
   }
 
-  double? _getValueFromInput(int index, Entity? entity) {
-    final cp = connectionPoints[index] as ValueConnectionPoint;
-    final sourceNode = cp.sourcePoint?.ownerNode;
-    if (sourceNode == null) return null;
-
-    final result = sourceNode.execute(entity);
-    if(result.result is List){
-      return result.result[cp.sourcePoint!.valueIndex];
-    }
-    return (result.result is num) ? result.result.toDouble() : null;
-  }
 
   @override
   Widget buildNode() => ChangeNotifierProvider.value(

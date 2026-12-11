@@ -58,30 +58,13 @@ class SpawnAtNode extends InputNodeWithValue {
 
   @override
   Result execute([Entity? activeEntity,Duration? dt]) {
-    final valX = _evaluate(connectionPoints[2] as ValueConnectionPoint, x, activeEntity);
-    final valY = _evaluate(connectionPoints[3] as ValueConnectionPoint, y, activeEntity);
+    final valX = valuePlug(2).readNumber(activeEntity) ?? x;
+    final valY = valuePlug(3).readNumber(activeEntity) ?? y;
     
     EntityManager().spawnPrefabAtPosition(prefabName, Offset(valX, valY));
   
     return Result.success();
   }
-
- double _evaluate(ValueConnectionPoint point, double fallback, Entity? entity) {
-  final connected = point.sourcePoint?.ownerNode;
-  if (connected == null) return fallback;
-
-  final result = connected.execute(entity);
-  final value = result.result;
-
-  if (value is List && point.valueIndex < value.length) {
-    final v = value[point.valueIndex];
-    if (v is num) return v.toDouble();
-  } else if (value is num) {
-    return value.toDouble();
-  }
-
-  return fallback;
-}
 
 
   @override

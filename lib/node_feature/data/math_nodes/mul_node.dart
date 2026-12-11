@@ -42,24 +42,13 @@ class MultiplyNode extends InputNodeWithValue {
 
   @override
   Result execute([Entity? activeEntity, Duration? dt]) {
-    final left = _getInputValue(1, activeEntity) ?? a;
-    final right = _getInputValue(2, activeEntity) ?? b;
+    final left = valuePlug(1).readNumber(activeEntity) ?? a;
+    final right = valuePlug(2).readNumber(activeEntity) ?? b;
     final result = left * right;
     (connectionPoints[3] as ValueConnectionPoint).value = result;
     return Result.success(result: result);
   }
 
-  double? _getInputValue(int index, Entity? entity) {
-    final cp = connectionPoints[index] as ValueConnectionPoint;
-    final source = cp.sourcePoint?.ownerNode;
-    if (source == null) return null;
-
-    final result = source.execute(entity);
-    if(result.result is List){
-      return result.result[cp.sourcePoint!.valueIndex];
-    }
-    return (result.result is num) ? result.result.toDouble() : null;
-  }
 
   @override
   Widget buildNode() => ChangeNotifierProvider.value(value: this, child: MathNodeWidget(label: '×', node: this));

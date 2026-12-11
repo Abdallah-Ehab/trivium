@@ -9,6 +9,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scratch_clone/entity/data/actor_entity.dart';
+import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/math_nodes/add_node.dart';
@@ -16,16 +17,29 @@ import 'package:scratch_clone/node_feature/data/math_nodes/mul_node.dart';
 import 'package:scratch_clone/node_feature/data/node_component.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
 import 'package:scratch_clone/node_feature/data/object_property_nodes/get_property_node.dart';
+import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/teleport_node.dart';
+import 'package:scratch_clone/node_feature/data/spawn_node/spawn_node_at_position.dart';
+import 'package:scratch_clone/node_feature/data/variable_related_nodes/get_variable_node.dart';
 import 'package:scratch_clone/node_feature/data/variable_related_nodes/set_variable_node.dart';
 
 // Socket positions in each node's connectionPoints list.
 ValueConnectionPoint socket(NodeModel node, int index) =>
     node.connectionPoints[index] as ValueConnectionPoint;
 
-const addA = 1, addResult = 3;
+const addA = 1, addB = 2, addResult = 3;
 const mulA = 1, mulResult = 3;
 const setVariableInput = 2;
-const getPropertyY = 1;
+const getPropertyX = 0, getPropertyY = 1;
+const getVariableOutput = 0;
+const teleportX = 1, teleportY = 2;
+const spawnAtY = 3;
+
+/// Adds an actor that Get Property nodes can find by name, at (7, 11).
+ActorEntity addTargetActor(String name) {
+  final target = newEntity(name: name)..position = const Offset(7, 11);
+  EntityManager().addEntity(EntityType.actors, target.name, target);
+  return target;
+}
 
 /// Connects an output socket to an input socket, the way dropping a wire in
 /// the editor does.
@@ -160,6 +174,100 @@ void main() {
       final copiedAdd = nodeOfType<AddNode>(copy);
 
       expect(socket(copiedMul, mulA).sourcePoint, same(socket(copiedAdd, addResult)));
+    });
+  });
+
+  group('reading a plug (read / readNumber)', () {
+    test('an unwired plug gives nothing', () {
+      expect(AddNode().valuePlug(addA).read(newEntity()), isNull);
+      expect(AddNode().valuePlug(addA).readNumber(newEntity()), isNull);
+    });
+
+    test('the plug the wire comes FROM decides which value is unpacked', () {
+      // Wire Get Property's top plug (x = 7) into Add's bottom input (b).
+      // The old Spawn At logic would have unpacked item 2 (y = 11) here.
+      final target = addTargetActor('read_target_x_into_b');
+      final getPosition = GetPropertyFromEntityNode(entityName: target.name);
+      final add = AddNode(a: 100);
+      wire(socket(getPosition, getPropertyX), socket(add, addB));
+
+      expect(add.execute(newEntity()).result, 107); // 100 + x
+    });
+
+    test('a wire that carries no number falls back to the typed value', () {
+      final entity = newEntity()..addVariable(name: 'label', value: 'hello');
+      final getLabel = GetVariableNode(variableName: 'label');
+      final add = AddNode(a: 2, b: 3);
+      wire(socket(getLabel, getVariableOutput), socket(add, addA));
+
+      expect(add.execute(entity).result, 5); // 'hello' is not a number
+    });
+  });
+
+  group('nodes that read plugs', () {
+    test('Spawn At unpacks by the plug the wire comes from', () {
+      // Before: wiring x into Spawn At's y plug spawned at the player's y.
+      final target = addTargetActor('spawn_target');
+      EntityManager().addPrefab(
+          'value_wires_bullet', newEntity(name: 'value_wires_bullet'));
+      final getPosition = GetPropertyFromEntityNode(entityName: target.name);
+      final spawn = SpawnAtNode(prefabName: 'value_wires_bullet', x: 50);
+      wire(socket(getPosition, getPropertyX), socket(spawn, spawnAtY));
+
+      spawn.execute(newEntity());
+      EntityManager().update(Duration.zero); // spawns happen at end of frame
+
+      final bullets = EntityManager()
+          .getEntitiesByType(EntityType.actors)
+          .values
+          .where((e) => e.name.startsWith('value_wires_bullet'));
+      expect(bullets.single.position, const Offset(50, 7)); // y = player's x
+    });
+
+    test('Set Variable stores the unpacked number, not a list', () {
+      // Before: the variable became [100] instead of 100.
+      final target = addTargetActor('set_variable_target')..width = 100;
+      final getWidth = GetPropertyFromEntityNode(
+          entityName: target.name, selectedProperty: Property.width);
+      final set = SetVariableNode(variableName: 'score');
+      wire(socket(getWidth, getPropertyX), socket(set, setVariableInput));
+      final entity = newEntity();
+
+      set.execute(entity);
+
+      expect(entity.variables['score'], 100);
+    });
+
+    test('Set Variable still reports a failure from the wired node', () {
+      final getMissing = GetVariableNode(variableName: 'not_declared');
+      final set = SetVariableNode(variableName: 'score');
+      wire(socket(getMissing, getVariableOutput), socket(set, setVariableInput));
+
+      final result = set.execute(newEntity());
+
+      expect(result.errorMessage, contains('not_declared'));
+    });
+
+    test('Set Variable uses the typed value when nothing is wired in', () {
+      final set = SetVariableNode(variableName: 'score', value: 42);
+      final entity = newEntity();
+
+      set.execute(entity);
+
+      expect(entity.variables['score'], 42);
+    });
+
+    test('Teleport moves to the wired x and y', () {
+      final target = addTargetActor('teleport_target');
+      final getPosition = GetPropertyFromEntityNode(entityName: target.name);
+      final teleport = TeleportNode();
+      wire(socket(getPosition, getPropertyX), socket(teleport, teleportX));
+      wire(socket(getPosition, getPropertyY), socket(teleport, teleportY));
+      final entity = newEntity();
+
+      teleport.execute(entity);
+
+      expect(entity.position, const Offset(7, 11));
     });
   });
 }

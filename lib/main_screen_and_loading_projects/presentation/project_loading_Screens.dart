@@ -1,6 +1,6 @@
 import 'package:scratch_clone/core/app_config.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
-import 'package:scratch_clone/main_screen_and_loading_projects/data/project_name.dart';
+import 'package:scratch_clone/main_screen_and_loading_projects/presentation/create_project_dialog.dart';
 import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 import 'dart:convert';
 import 'dart:developer';
@@ -16,8 +16,6 @@ import 'package:scratch_clone/login_and_signup/presentation/cubit/storage_cubit.
 import 'package:scratch_clone/login_and_signup/presentation/widgets/shooting_stars.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/ui_widgets/pixelated_buttons.dart';
-import '../../core/ui_widgets/pixelated_text_feild.dart';
 
 class LoadProjectScreen extends StatefulWidget {
   const LoadProjectScreen({super.key});
@@ -29,7 +27,6 @@ class LoadProjectScreen extends StatefulWidget {
 class _LoadProjectScreenState extends State<LoadProjectScreen> {
   Map<String, dynamic> projects = {};
   final dateFormatter = DateFormat('yyyy-MM-dd');
-  final TextEditingController _projectNameController = TextEditingController();
 
   Future<void> writeJsonFile(String fileName, Map<String, dynamic> content) async {
     final uid = AppConfig.userId;
@@ -123,90 +120,22 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
     }
   }
 
-  /// Creates the project, or returns why the name can't be used.
-  Future<String?> _submit() async {
-    final name = _projectNameController.text.trim();
-    final error = projectNameError(name, projects.keys);
-    if (error != null) return error;
-
-    await writeJsonFile(name, {"entities": {}});
-    if (!mounted) return null;
-    _projectNameController.clear();
-    Navigator.of(context).pop();
-    await loadProjects();
-    return null;
-  }
-
   @override
   void initState() {
     super.initState();
     loadProjects();
   }
 
-  @override
-  void dispose() {
-    _projectNameController.dispose();
-    super.dispose();
-  }
-
-  void _showCreateProjectDialog() {
-    String? nameError;
-    showDialog(
+  /// Asks for a name, then creates the project file and refreshes the list.
+  Future<void> _showCreateProjectDialog() async {
+    final name = await showDialog<String>(
       context: context,
-      // StatefulBuilder lets the dialog redraw itself to show the error;
-      // setState of this screen would not redraw a dialog.
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: const BorderSide(color: Colors.white, width: 2),
-        ),
-        backgroundColor: const Color(0xFF222222),
-        title: const Text(
-          'Create New Project',
-          style: TextStyle(
-            fontFamily: 'PressStart2P',
-            fontSize: 18,
-            color: Colors.white,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 16),
-            PixelatedTextField(
-              borderColor: Colors.white,
-              keyboardType: TextInputType.text,
-              onChanged: (v) {},
-              hintText: 'Project Name',
-              controller: _projectNameController,
-            ),
-            if (nameError != null) ...[
-              const SizedBox(height: 8),
-              Text(nameError!,
-                  style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
-            ],
-            const SizedBox(height: 16),
-          ],
-        ),
-        actions: [
-          PixelArtButton(
-            fontsize: 12,
-            callback: () => Navigator.of(context).pop(),
-            text: 'Cancel',
-          ),
-          PixelArtButton(
-            fontsize: 12,
-            callback: () async {
-              final error = await _submit();
-              if (error != null) setDialogState(() => nameError = error);
-            },
-            text: 'Create',
-          ),
-        ],
-      ),
-      ),
+      builder: (_) => CreateProjectDialog(existingNames: projects.keys),
     );
+    if (name == null) return; // Cancel, or tapped outside the dialog
+    await writeJsonFile(name, {"entities": {}});
+    if (!mounted) return;
+    await loadProjects();
   }
 
   @override

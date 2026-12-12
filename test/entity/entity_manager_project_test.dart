@@ -1,7 +1,6 @@
 // Tests for opening projects: the scene must start empty, and loading a
 // project must replace the whole scene, or nothing if the file is broken.
 import 'dart:convert';
-import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scratch_clone/camera_feature/data/camera_entity.dart';

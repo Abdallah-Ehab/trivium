@@ -1,6 +1,5 @@
 // Tests for Play → Stop: after Stop, the scene must be exactly as it was
 // before Play, whatever the game did to it.
-import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scratch_clone/animation_feature/data/animation_controller_component.dart';

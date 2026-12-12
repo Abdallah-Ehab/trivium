@@ -1,4 +1,7 @@
 import 'package:scratch_clone/core/app_config.dart';
+import 'package:scratch_clone/entity/data/entity_manager.dart';
+import 'package:scratch_clone/main_screen_and_loading_projects/data/project_name.dart';
+import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
@@ -120,14 +123,18 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
     }
   }
 
-  void _submit() async {
+  /// Creates the project, or returns why the name can't be used.
+  Future<String?> _submit() async {
     final name = _projectNameController.text.trim();
-    if (name.isNotEmpty) {
-      await writeJsonFile(name,{"entities": {}});
-      _projectNameController.clear();
-      Navigator.of(context).pop();
-      await loadProjects();
-    }
+    final error = projectNameError(name, projects.keys);
+    if (error != null) return error;
+
+    await writeJsonFile(name, {"entities": {}});
+    if (!mounted) return null;
+    _projectNameController.clear();
+    Navigator.of(context).pop();
+    await loadProjects();
+    return null;
   }
 
   @override
@@ -143,9 +150,13 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
   }
 
   void _showCreateProjectDialog() {
+    String? nameError;
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      // StatefulBuilder lets the dialog redraw itself to show the error;
+      // setState of this screen would not redraw a dialog.
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
           side: const BorderSide(color: Colors.white, width: 2),
@@ -170,6 +181,11 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
               hintText: 'Project Name',
               controller: _projectNameController,
             ),
+            if (nameError != null) ...[
+              const SizedBox(height: 8),
+              Text(nameError!,
+                  style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+            ],
             const SizedBox(height: 16),
           ],
         ),
@@ -181,10 +197,14 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
           ),
           PixelArtButton(
             fontsize: 12,
-            callback: _submit,
+            callback: () async {
+              final error = await _submit();
+              if (error != null) setDialogState(() => nameError = error);
+            },
             text: 'Create',
           ),
         ],
+      ),
       ),
     );
   }
@@ -320,7 +340,10 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
                               ],
                             ),
                             onTap: () async {
-                              await writeCurrentProject(name);
+                              // Start every project from an empty scene, so
+                              // nothing from the last project leaks in.
+                              context.read<EntityManager>().clearProject();
+                              context.read<UiElementManager>().clearProject();
                               await writeCurrentProject(name);
                               // Attempt to download the JSON file from Supabase
                               final success = await context
@@ -335,7 +358,7 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
                                           'Failed to download project from cloud')),
                                 );
                                 // Optionally navigate to TestGameLoop with a new project or stay on the screen
-                                Navigator.push(
+                                Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute(
                                     builder: (_) => TestGameLoop(),
@@ -365,7 +388,7 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
                                       content: Text(
                                           'Project file is empty or missing')),
                                 );
-                                Navigator.push(
+                                Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute(
                                     builder: (_) => TestGameLoop(),

@@ -107,20 +107,21 @@ lib/
 
 ## Running it
 
-You need Flutter 3.x and a Supabase project for login and save/load.
+You need Flutter 3.x. It runs on Android, iOS and Linux desktop.
 
-1. Create `lib/core/api_keys.dart`. It's git-ignored, so it never gets committed:
-   ```dart
-   class ApiKeys {
-     static const url = 'https://YOUR-PROJECT.supabase.co';
-     static const anon_key = 'YOUR-ANON-KEY';
-   }
-   ```
-2. Install packages and run:
-   ```bash
-   flutter pub get
-   flutter run
-   ```
+**Offline (no account needed):**
+```bash
+flutter pub get
+flutter run            # or: flutter run -d linux
+```
+Without Supabase keys, Trivium starts in **offline mode**. There's no login, and projects are saved on the device.
+
+**With cloud accounts and sync (Supabase):** pass your project's URL and anon key as build flags:
+```bash
+flutter run --dart-define=SUPABASE_URL=https://YOUR-PROJECT.supabase.co \
+            --dart-define=SUPABASE_ANON_KEY=YOUR-ANON-KEY
+```
+The app expects a storage bucket named `userstorage`.
 
 ---
 

@@ -1,3 +1,5 @@
+import 'package:scratch_clone/main_screen_and_loading_projects/presentation/project_loading_Screens.dart';
+import 'package:scratch_clone/core/app_config.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/ui_widgets/pixelated_buttons.dart';
@@ -124,8 +126,16 @@ class _TestGameLoopState extends State<TestGameLoop> {
                       ),
                       // Spacer(),
                       PixelArtButton(
-                          text: "log out",
+                          text: AppConfig.isOffline ? "projects" : "log out",
                           callback: () {
+                            if (AppConfig.isOffline) {
+                              Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => const LoadProjectScreen(),
+                                  ));
+                              return;
+                            }
                             context.read<AuthCubit>().signOut();
                             Navigator.pushReplacement(
                                 context,

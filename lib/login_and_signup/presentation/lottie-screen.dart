@@ -1,3 +1,4 @@
+import 'package:scratch_clone/core/app_config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lottie/lottie.dart';
@@ -22,7 +23,9 @@ class _GamepadScreenState extends State<GamepadScreen> {
   }
 
   void _handleState(AuthState state) {
-    if (state is Authenticated) {
+    if (AppConfig.isOffline) {
+      _goTo(LoadProjectScreen());
+    } else if (state is Authenticated) {
       _goTo(LoadProjectScreen());
     } else if (state is Unauthenticated) {
       _goTo(LoginScreen());

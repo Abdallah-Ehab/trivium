@@ -57,12 +57,10 @@ class _FullscreenGameViewState extends State<FullscreenGameView>
     super.dispose();
   }
 
+  /// Stops the game loop first, so nothing moves while the editor puts the
+  /// scene back (see TestGameLoop._startGame).
   void _stopGame() {
     _ticker.stop();
-    EntityManager().reset();
-    final gameState = Provider.of<GameState>(context, listen: false);
-    gameState.isPlaying = false;
-
     widget.onStop();
   }
 
@@ -72,7 +70,14 @@ class _FullscreenGameViewState extends State<FullscreenGameView>
     final camera = entityManager.getActiveCamera();
     final gameState = context.read<GameState>();
 
-    return Scaffold(
+    // The system back button (Android) stops the game like the Stop button,
+    // instead of leaving with the game loop still running.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _stopGame();
+      },
+      child: Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         children: [
@@ -165,6 +170,7 @@ class _FullscreenGameViewState extends State<FullscreenGameView>
           ),
         ],
       ),
+    ),
     );
   }
 

@@ -12,9 +12,11 @@ import 'package:scratch_clone/game_scene/full_screen_game_view.dart';
 import 'package:scratch_clone/game_scene/game_scene.dart';
 import 'package:scratch_clone/game_state/game_state.dart';
 import 'package:scratch_clone/game_state/save_game.dart';
+import 'package:scratch_clone/game_state/scene_snapshot.dart';
 import 'package:scratch_clone/login_and_signup/presentation/cubit/authentacation_cubit.dart';
 import 'package:scratch_clone/login_and_signup/presentation/login_screen.dart';
 import 'package:scratch_clone/ui_element/ui_button/presentation/add_ui_element_button.dart';
+import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 
 class TestGameLoop extends StatefulWidget {
   const TestGameLoop({super.key});
@@ -28,11 +30,14 @@ class _TestGameLoopState extends State<TestGameLoop> {
   bool isPrefabExpanded = false;
   bool isGlobalVariablesExpanded = false;
 
-  void _startGame() async {
+  /// Plays the game full screen. However the player leaves it, the scene
+  /// goes back to exactly how it was before Play.
+  Future<void> _startGame() async {
     final gameState = Provider.of<GameState>(context, listen: false);
+    final beforePlay = SceneSnapshot.take(EntityManager(), UiElementManager());
     gameState.isPlaying = true;
-    
-    // Navigate to fullscreen game view
+
+    // Waits here until the full-screen game is closed.
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => FullscreenGameView(
@@ -40,15 +45,16 @@ class _TestGameLoopState extends State<TestGameLoop> {
         ),
       ),
     );
-    
+
+    // Stop what the played scene still has running (sounds, destroy timers),
+    // then throw that scene away and bring back the one from before Play.
+    EntityManager().reset();
+    await beforePlay.restore(EntityManager(), UiElementManager());
+    gameState.isPlaying = false;
   }
 
+  /// Closes the full-screen game; _startGame does the rest.
   void _stopGame() {
-    final gameState = Provider.of<GameState>(context, listen: false);
-    gameState.isPlaying = false;
-    EntityManager().reset();
-    
-    // Pop back to editor if we're in fullscreen
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     }

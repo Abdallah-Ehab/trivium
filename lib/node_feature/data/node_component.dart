@@ -248,7 +248,38 @@ class NodeComponent extends Component {
       }
     }
 
-    // Step 3: Copy start node reference
+    // Step 3: reconnect the orange (value) wires. Same idea as step 2, but a
+    // wire joins two plugs, so find both ends by their place in the lists:
+    // which node, then which plug on that node. Walking the input plugs
+    // (the ones with a sourcePoint) visits every wire exactly once.
+    for (int nodeIndex = 0; nodeIndex < workspaceNodes.length; nodeIndex++) {
+      final originalPlugs = workspaceNodes[nodeIndex].connectionPoints;
+      final copiedPlugs = copiedNodes[nodeIndex].connectionPoints;
+
+      for (int plugIndex = 0; plugIndex < originalPlugs.length; plugIndex++) {
+        final originalPlug = originalPlugs[plugIndex];
+        if (originalPlug is! ValueConnectionPoint) continue;
+        final originalSource = originalPlug.sourcePoint;
+        if (originalSource == null) continue;
+
+        final sourceNodeIndex = workspaceNodes.indexOf(originalSource.ownerNode);
+        if (sourceNodeIndex == -1) continue; // wired to a node outside this script
+        final sourcePlugIndex =
+            originalSource.ownerNode.connectionPoints.indexOf(originalSource);
+        final copiedSource =
+            copiedNodes[sourceNodeIndex].connectionPoints[sourcePlugIndex];
+        final copiedPlug = copiedPlugs[plugIndex];
+        if (copiedSource is! ValueConnectionPoint ||
+            copiedPlug is! ValueConnectionPoint) {
+          continue;
+        }
+
+        copiedPlug.sourcePoint = copiedSource;
+        copiedSource.destinationPoint = copiedPlug;
+      }
+    }
+
+    // Step 4: Copy start node reference
     NodeModel? newStartNode;
     if (startNode != null) {
       final startIndex = workspaceNodes.indexOf(startNode!);

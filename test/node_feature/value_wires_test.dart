@@ -158,7 +158,7 @@ void main() {
   });
 
   group('copying (prefabs)', () {
-    test('a copied script computes the same result', skip: 'known bug: copy() drops value wires', () {
+    test('a copied script computes the same result', () {
       final copy = buildScoreScript().component.copy();
       final entity = newEntity();
 
@@ -167,13 +167,47 @@ void main() {
       expect(entity.variables['score'], 20);
     });
 
-    test('a copied script never shares sockets with the original', skip: 'known bug: copy() drops value wires', () {
+    test('a copied script never shares sockets with the original', () {
       final original = buildScoreScript();
       final copy = original.component.copy();
       final copiedMul = nodeOfType<MultiplyNode>(copy);
       final copiedAdd = nodeOfType<AddNode>(copy);
 
       expect(socket(copiedMul, mulA).sourcePoint, same(socket(copiedAdd, addResult)));
+    });
+
+    test('a copied output plug feeds the copy, not the original', () {
+      final original = buildScoreScript();
+      final copy = original.component.copy();
+      final copiedAdd = nodeOfType<AddNode>(copy);
+      final copiedMul = nodeOfType<MultiplyNode>(copy);
+
+      expect(socket(copiedAdd, addResult).destinationPoint,
+          same(socket(copiedMul, mulA)));
+    });
+
+    test('disconnecting a wire in a copy leaves the original wired', () {
+      // Before: the copy's output plug still pointed into the original
+      // script, so disconnecting it cut the original's wire.
+      final original = buildScoreScript();
+      final copy = original.component.copy();
+
+      socket(nodeOfType<AddNode>(copy), addResult).disconnect();
+
+      expect(socket(original.mul, mulA).sourcePoint,
+          same(socket(original.add, addResult)));
+      final entity = newEntity();
+      original.set.execute(entity);
+      expect(entity.variables['score'], 20);
+    });
+
+    test('a copy of a copy still works (prefab spawned from a copied entity)', () {
+      final copyOfCopy = buildScoreScript().component.copy().copy();
+      final entity = newEntity();
+
+      nodeOfType<SetVariableNode>(copyOfCopy).execute(entity);
+
+      expect(entity.variables['score'], 20);
     });
   });
 

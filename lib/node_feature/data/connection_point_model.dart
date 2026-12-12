@@ -448,8 +448,10 @@ class ValueConnectionPoint extends ConnectionPointModel {
       isConnected: isConnected ?? this.isConnected,
       ownerNode: ownerNode ?? this.ownerNode,
     )
+      // A plug copied on its own cannot know its new partner, so it starts
+      // unwired. NodeComponent.copy() reconnects the wires between the copies.
       ..sourcePoint = null
-      ..destinationPoint = destinationPoint
+      ..destinationPoint = null
       ..value = value;
   }
 

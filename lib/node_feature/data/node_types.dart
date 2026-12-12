@@ -102,13 +102,9 @@ abstract class MultipleInputNode extends NodeModel with HasMultipleInputs,HasOut
 }
 
 
-abstract class InputNodeWithValue extends NodeModel with HasValue {
-  InputNodeWithValue({super.position,required super.color, required super.width, required super.height, required super.connectionPoints,required super.image});
+/// A node with value plugs (the orange ones). Which plugs are inputs and
+/// which are outputs is decided per plug (ValueConnectionPoint.isLeft), not
+/// by the node.
+abstract class ValueNode extends NodeModel with HasValue {
+  ValueNode({super.position,required super.color, required super.width, required super.height, required super.connectionPoints,required super.image});
 }
-
-abstract class OutputNodeWithValue extends NodeModel with HasValue,HasInput{
-  OutputNodeWithValue({super.position,required super.color, required super.width, required super.height, required super.connectionPoints,required super.image});
-}
-
-
- 

@@ -11,7 +11,7 @@ import 'package:scratch_clone/node_feature/data/node_types.dart';
 import 'package:scratch_clone/node_feature/presentation/player_transform_node_widgets/move_towards_node_widget.dart';
 import 'package:scratch_clone/save_load_project_feature.dart/json_helpers.dart';
 
-class MoveTowardsNode extends InputNodeWithValue{
+class MoveTowardsNode extends ValueNode{
   double speed;
   double targetX;
   double targetY;

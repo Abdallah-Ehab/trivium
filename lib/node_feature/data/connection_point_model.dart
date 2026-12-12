@@ -512,7 +512,7 @@ class ValueConnectionPoint extends ConnectionPointModel {
         if ((endPos - targetPointPos).distance <= 20) {
           if (targetNode is HasValue &&
               ownerNode is HasValue) {
-            (ownerNode as InputNodeWithValue).connectValue(this, targetPoint);
+            (ownerNode as HasValue).connectValue(this, targetPoint);
             isConnected = true;
             targetPoint.isConnected = true;
             log('ValueConnectionPoint $valueIndex on $targetNode connected to $ownerNode');

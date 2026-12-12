@@ -9,7 +9,7 @@ import 'package:scratch_clone/node_feature/data/node_types.dart';
 import 'package:scratch_clone/node_feature/presentation/math_node_widgets/math_node_widget.dart';
 import 'package:scratch_clone/save_load_project_feature.dart/json_helpers.dart';
 
-class MultiplyNode extends InputNodeWithValue {
+class MultiplyNode extends ValueNode {
   double a;
   double b;
 

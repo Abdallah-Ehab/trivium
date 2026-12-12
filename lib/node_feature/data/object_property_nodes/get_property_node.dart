@@ -9,7 +9,7 @@ import 'package:scratch_clone/node_feature/data/node_types.dart';
 import 'package:scratch_clone/node_feature/presentation/object_property_node_widgets/get_property_node_widget.dart';
 import 'package:scratch_clone/save_load_project_feature.dart/json_helpers.dart';
 
-class GetPropertyFromEntityNode extends InputNodeWithValue {
+class GetPropertyFromEntityNode extends ValueNode {
   String entityName;
   Property selectedProperty;
   bool hasTwoOutputs;

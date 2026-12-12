@@ -9,7 +9,7 @@ import 'package:scratch_clone/node_feature/data/node_types.dart';
 import 'package:scratch_clone/node_feature/presentation/flow_control_node_widgets/get_variable_node_widget.dart';
 import 'package:scratch_clone/save_load_project_feature.dart/json_helpers.dart';
 
-class GetVariableNode extends InputNodeWithValue {
+class GetVariableNode extends ValueNode {
   String variableName;
 
   GetVariableNode({

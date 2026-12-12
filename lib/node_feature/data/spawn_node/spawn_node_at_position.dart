@@ -10,7 +10,7 @@ import 'package:scratch_clone/node_feature/data/node_types.dart';
 import 'package:scratch_clone/node_feature/presentation/spawn_entity_node_widget/spawn_node_at_position_widget.dart';
 import 'package:scratch_clone/save_load_project_feature.dart/json_helpers.dart';
 
-class SpawnAtNode extends InputNodeWithValue {
+class SpawnAtNode extends ValueNode {
   double x;
   double y;
   String prefabName;

@@ -10,7 +10,7 @@ import 'package:scratch_clone/node_feature/data/node_types.dart';
 import 'package:scratch_clone/node_feature/presentation/flow_control_node_widgets/set_variable_node_widget.dart';
 import 'package:scratch_clone/save_load_project_feature.dart/json_helpers.dart';
 
-class SetVariableNode extends InputNodeWithValue {
+class SetVariableNode extends ValueNode {
   String variableName;
   dynamic value;
 

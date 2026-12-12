@@ -2,6 +2,7 @@ import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:scratch_clone/core/result.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/node_feature/data/node_component.dart';
@@ -98,9 +99,8 @@ abstract class ConnectionPointModel {
         )
           ..id = json['id']
           ..value = null;
-        vcp.destinationPoint = vcp;
-        vcp.sourcePoint = null;
-
+        // The wires themselves are restored by NodeComponent.fromJson once
+        // every socket exists; keep their ids until then.
         vcp.sourcePointId = json['sourcePointid'];
         vcp.destinationPointId = json['destinationPointid'];
         return vcp;
@@ -448,8 +448,10 @@ class ValueConnectionPoint extends ConnectionPointModel {
       isConnected: isConnected ?? this.isConnected,
       ownerNode: ownerNode ?? this.ownerNode,
     )
+      // A plug copied on its own cannot know its new partner, so it starts
+      // unwired. NodeComponent.copy() reconnects the wires between the copies.
       ..sourcePoint = null
-      ..destinationPoint = destinationPoint
+      ..destinationPoint = null
       ..value = value;
   }
 
@@ -512,7 +514,7 @@ class ValueConnectionPoint extends ConnectionPointModel {
         if ((endPos - targetPointPos).distance <= 20) {
           if (targetNode is HasValue &&
               ownerNode is HasValue) {
-            (ownerNode as InputNodeWithValue).connectValue(this, targetPoint);
+            (ownerNode as HasValue).connectValue(this, targetPoint);
             isConnected = true;
             targetPoint.isConnected = true;
             log('ValueConnectionPoint $valueIndex on $targetNode connected to $ownerNode');
@@ -526,22 +528,33 @@ class ValueConnectionPoint extends ConnectionPointModel {
     provider.clear();
   }
 
-  dynamic processValue([Entity? activeEntity]) {
-    if (!isConnected || sourcePoint == null) return value;
+  /// Fetches the value arriving on this input plug through its wire, by
+  /// running the node at the other end. Returns null when nothing is wired in,
+  /// and that node's failure when it fails.
+  Result? read([Entity? activeEntity]) {
+    final source = sourcePoint;
+    if (source == null) return null;
 
-    final result = sourcePoint!.ownerNode.execute(activeEntity);
-    if (result.errorMessage != null || result.result == null) return null;
+    final result = source.ownerNode.execute(activeEntity);
+    if (result.errorMessage != null) return result;
 
-    final fullValue = result.result;
-    if (fullValue is Offset) {
-      return valueIndex == 0 ? fullValue.dx : fullValue.dy;
+    // A node with several output plugs (Get Property set to position) returns
+    // one list holding a value per plug. Take the value of the plug this wire
+    // comes from.
+    final value = result.result;
+    if (value is List) {
+      final index = source.valueIndex;
+      return Result.success(result: index < value.length ? value[index] : null);
     }
+    return result;
+  }
 
-    if (fullValue is List && valueIndex < fullValue.length) {
-      return fullValue[valueIndex];
-    }
-
-    return fullValue;
+  /// Like [read], for plugs that expect a number. Returns null when nothing
+  /// is wired in, the node at the other end fails, or it gives no number, so
+  /// a node can write `plug.readNumber(entity) ?? typedValue`.
+  double? readNumber([Entity? activeEntity]) {
+    final value = read(activeEntity)?.result;
+    return value is num ? value.toDouble() : null;
   }
 
   @override

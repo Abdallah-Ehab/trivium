@@ -11,7 +11,7 @@ import 'package:scratch_clone/node_feature/data/node_types.dart';
 import 'package:scratch_clone/node_feature/presentation/player_transform_node_widgets/move_towards_node_widget.dart';
 import 'package:scratch_clone/save_load_project_feature.dart/json_helpers.dart';
 
-class MoveTowardsNode extends InputNodeWithValue{
+class MoveTowardsNode extends ValueNode{
   double speed;
   double targetX;
   double targetY;
@@ -66,8 +66,8 @@ class MoveTowardsNode extends InputNodeWithValue{
       return Result.failure(errorMessage: "No entity or delta time");
     }
 
-    final targetXValue = _getValueFromPoint(connectionPoints[2] as ValueConnectionPoint, activeEntity) ?? targetX;
-    final targetYValue = _getValueFromPoint(connectionPoints[3] as ValueConnectionPoint, activeEntity) ?? targetY;
+    final targetXValue = valuePlug(2).readNumber(activeEntity) ?? targetX;
+    final targetYValue = valuePlug(3).readNumber(activeEntity) ?? targetY;
     
 
     final effectiveSpeed = speed;
@@ -107,22 +107,6 @@ class MoveTowardsNode extends InputNodeWithValue{
 
     activeEntity.move(x: movement.dx, y: movement.dy);
     return Result.success(result: false); // Still in progress
-  }
-
-  double? _getValueFromPoint(ValueConnectionPoint point, Entity activeEntity) {
-    final source = point.sourcePoint?.ownerNode;
-    if (source == null) return null;
-
-    final result = source.execute(activeEntity);
-    if (result.errorMessage != null || result.result == null) return null;
-
-    final value = result.result;
-    if (value is List && point.sourcePoint!.valueIndex < value.length) {
-      return (value[point.sourcePoint!.valueIndex])?.toDouble();
-    } else if (value is num) {
-      return value.toDouble();
-    }
-    return null;
   }
 
   @override

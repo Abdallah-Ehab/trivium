@@ -62,7 +62,7 @@ class SetScaleNode extends NodeModel {
     position: position ?? this.position,
   )
     ..isConnected = isConnected ?? this.isConnected
-    ..child = null // MoveNodeValueBased typically doesn't use this, but still matching signature
+    ..child = null
     ..parent = null;
 
   newNode.connectionPoints = connectionPoints != null

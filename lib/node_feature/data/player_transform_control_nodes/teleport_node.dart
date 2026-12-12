@@ -9,7 +9,7 @@ import 'package:scratch_clone/node_feature/data/node_types.dart';
 import 'package:scratch_clone/node_feature/presentation/player_transform_node_widgets/teleport_node_widget.dart';
 import 'package:scratch_clone/save_load_project_feature.dart/json_helpers.dart';
 
-class TeleportNode extends InputNodeWithValue {
+class TeleportNode extends ValueNode {
   TeleportNode({super.position = Offset.zero})
       : super(
           image: 'assets/icons/TeleportNode.png',
@@ -45,41 +45,10 @@ class TeleportNode extends InputNodeWithValue {
       return Result.failure(errorMessage: "No active entity");
     }
 
-    final dxPoint = connectionPoints[1] as ValueConnectionPoint;
-    final dyPoint = connectionPoints[2] as ValueConnectionPoint;
-
-    double? dx;
-    double? dy;
-
-    if (dxPoint.sourcePoint?.ownerNode != null) {
-      final sourceResult =
-          dxPoint.sourcePoint!.ownerNode.execute(activeEntity);
-      if (sourceResult.errorMessage == null && sourceResult.result != null) {
-        final value = sourceResult.result;
-        if (value is List && dxPoint.sourcePoint!.valueIndex < value.length) {
-          dx = (value[dxPoint.sourcePoint!.valueIndex])?.toDouble();
-        } else if (value is num) {
-          dx = value.toDouble();
-        }
-      }
-    }
-
-    if (dyPoint.sourcePoint?.ownerNode != null) {
-      final sourceResult =
-          dyPoint.sourcePoint!.ownerNode.execute(activeEntity);
-      if (sourceResult.errorMessage == null && sourceResult.result != null) {
-        final value = sourceResult.result;
-        if (value is List && dyPoint.sourcePoint!.valueIndex < value.length) {
-          dy = (value[dyPoint.sourcePoint!.valueIndex])?.toDouble();
-        } else if (value is num) {
-          dy = value.toDouble();
-        }
-      }
-    }
-
-   
-      activeEntity.teleport(dx: dx ?? 0, dy: dy ?? 0);
-      return Result.success();
+    final dx = valuePlug(1).readNumber(activeEntity) ?? 0;
+    final dy = valuePlug(2).readNumber(activeEntity) ?? 0;
+    activeEntity.teleport(dx: dx, dy: dy);
+    return Result.success();
   }
 
   @override

@@ -107,33 +107,21 @@ class NodeComponent extends Component {
       }
     }
 
-    // 3rd pass to connect value nodes
-    final allPoints = nodeList
-        .whereType<InputNodeWithValue>()
-        .expand((n) => n.connectionPoints)
+    // Third pass: restore value wires. They connect socket to socket (not
+    // node to node), so look sockets up by the ids that toJson saved.
+    final valuePoints = nodeList
+        .expand((node) => node.connectionPoints)
         .whereType<ValueConnectionPoint>()
         .toList();
-    final idToPoint = {
-      for (final p in allPoints) p.id: p,
-    };
+    final valuePointById = {for (final point in valuePoints) point.id: point};
 
-    for (final point in allPoints) {
-     final dynamic p = point;
-
-      final sourceId = p.sourcePointId;
-      final destinationId = p.destinationPointId;
-
-      if (sourceId != null && idToPoint[sourceId] is ValueConnectionPoint) {
-        p.sourcePoint = idToPoint[sourceId] as ValueConnectionPoint;
-      }
-
-      if (destinationId != null &&
-          idToPoint[destinationId] is ValueConnectionPoint) {
-        p.destinationPoint = idToPoint[destinationId] as ValueConnectionPoint;
-      }
-
-      // Mark connection state
-      point.isConnected = p.sourcePoint != null;
+    for (final point in valuePoints) {
+      point.sourcePoint = valuePointById[point.sourcePointId];
+      final destination = valuePointById[point.destinationPointId];
+      // Files saved before this fix store an unwired socket's own id as its
+      // destination; that is not a wire.
+      point.destinationPoint = identical(destination, point) ? null : destination;
+      point.isConnected = point.sourcePoint != null;
     }
     return NodeComponent(
       isActive: json['isActive'] as bool? ?? true,
@@ -260,7 +248,38 @@ class NodeComponent extends Component {
       }
     }
 
-    // Step 3: Copy start node reference
+    // Step 3: reconnect the orange (value) wires. Same idea as step 2, but a
+    // wire joins two plugs, so find both ends by their place in the lists:
+    // which node, then which plug on that node. Walking the input plugs
+    // (the ones with a sourcePoint) visits every wire exactly once.
+    for (int nodeIndex = 0; nodeIndex < workspaceNodes.length; nodeIndex++) {
+      final originalPlugs = workspaceNodes[nodeIndex].connectionPoints;
+      final copiedPlugs = copiedNodes[nodeIndex].connectionPoints;
+
+      for (int plugIndex = 0; plugIndex < originalPlugs.length; plugIndex++) {
+        final originalPlug = originalPlugs[plugIndex];
+        if (originalPlug is! ValueConnectionPoint) continue;
+        final originalSource = originalPlug.sourcePoint;
+        if (originalSource == null) continue;
+
+        final sourceNodeIndex = workspaceNodes.indexOf(originalSource.ownerNode);
+        if (sourceNodeIndex == -1) continue; // wired to a node outside this script
+        final sourcePlugIndex =
+            originalSource.ownerNode.connectionPoints.indexOf(originalSource);
+        final copiedSource =
+            copiedNodes[sourceNodeIndex].connectionPoints[sourcePlugIndex];
+        final copiedPlug = copiedPlugs[plugIndex];
+        if (copiedSource is! ValueConnectionPoint ||
+            copiedPlug is! ValueConnectionPoint) {
+          continue;
+        }
+
+        copiedPlug.sourcePoint = copiedSource;
+        copiedSource.destinationPoint = copiedPlug;
+      }
+    }
+
+    // Step 4: Copy start node reference
     NodeModel? newStartNode;
     if (startNode != null) {
       final startIndex = workspaceNodes.indexOf(startNode!);

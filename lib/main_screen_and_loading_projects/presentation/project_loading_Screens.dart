@@ -1,4 +1,7 @@
 import 'package:scratch_clone/core/app_config.dart';
+import 'package:scratch_clone/entity/data/entity_manager.dart';
+import 'package:scratch_clone/main_screen_and_loading_projects/presentation/create_project_dialog.dart';
+import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
@@ -13,8 +16,6 @@ import 'package:scratch_clone/login_and_signup/presentation/cubit/storage_cubit.
 import 'package:scratch_clone/login_and_signup/presentation/widgets/shooting_stars.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/ui_widgets/pixelated_buttons.dart';
-import '../../core/ui_widgets/pixelated_text_feild.dart';
 
 class LoadProjectScreen extends StatefulWidget {
   const LoadProjectScreen({super.key});
@@ -26,7 +27,6 @@ class LoadProjectScreen extends StatefulWidget {
 class _LoadProjectScreenState extends State<LoadProjectScreen> {
   Map<String, dynamic> projects = {};
   final dateFormatter = DateFormat('yyyy-MM-dd');
-  final TextEditingController _projectNameController = TextEditingController();
 
   Future<void> writeJsonFile(String fileName, Map<String, dynamic> content) async {
     final uid = AppConfig.userId;
@@ -120,73 +120,22 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
     }
   }
 
-  void _submit() async {
-    final name = _projectNameController.text.trim();
-    if (name.isNotEmpty) {
-      await writeJsonFile(name,{"entities": {}});
-      _projectNameController.clear();
-      Navigator.of(context).pop();
-      await loadProjects();
-    }
-  }
-
   @override
   void initState() {
     super.initState();
     loadProjects();
   }
 
-  @override
-  void dispose() {
-    _projectNameController.dispose();
-    super.dispose();
-  }
-
-  void _showCreateProjectDialog() {
-    showDialog(
+  /// Asks for a name, then creates the project file and refreshes the list.
+  Future<void> _showCreateProjectDialog() async {
+    final name = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: const BorderSide(color: Colors.white, width: 2),
-        ),
-        backgroundColor: const Color(0xFF222222),
-        title: const Text(
-          'Create New Project',
-          style: TextStyle(
-            fontFamily: 'PressStart2P',
-            fontSize: 18,
-            color: Colors.white,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 16),
-            PixelatedTextField(
-              borderColor: Colors.white,
-              keyboardType: TextInputType.text,
-              onChanged: (v) {},
-              hintText: 'Project Name',
-              controller: _projectNameController,
-            ),
-            const SizedBox(height: 16),
-          ],
-        ),
-        actions: [
-          PixelArtButton(
-            fontsize: 12,
-            callback: () => Navigator.of(context).pop(),
-            text: 'Cancel',
-          ),
-          PixelArtButton(
-            fontsize: 12,
-            callback: _submit,
-            text: 'Create',
-          ),
-        ],
-      ),
+      builder: (_) => CreateProjectDialog(existingNames: projects.keys),
     );
+    if (name == null) return; // Cancel, or tapped outside the dialog
+    await writeJsonFile(name, {"entities": {}});
+    if (!mounted) return;
+    await loadProjects();
   }
 
   @override
@@ -320,7 +269,10 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
                               ],
                             ),
                             onTap: () async {
-                              await writeCurrentProject(name);
+                              // Start every project from an empty scene, so
+                              // nothing from the last project leaks in.
+                              context.read<EntityManager>().clearProject();
+                              context.read<UiElementManager>().clearProject();
                               await writeCurrentProject(name);
                               // Attempt to download the JSON file from Supabase
                               final success = await context
@@ -335,7 +287,7 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
                                           'Failed to download project from cloud')),
                                 );
                                 // Optionally navigate to TestGameLoop with a new project or stay on the screen
-                                Navigator.push(
+                                Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute(
                                     builder: (_) => TestGameLoop(),
@@ -365,7 +317,7 @@ class _LoadProjectScreenState extends State<LoadProjectScreen> {
                                       content: Text(
                                           'Project file is empty or missing')),
                                 );
-                                Navigator.push(
+                                Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute(
                                     builder: (_) => TestGameLoop(),

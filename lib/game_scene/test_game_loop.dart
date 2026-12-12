@@ -128,20 +128,25 @@ class _TestGameLoopState extends State<TestGameLoop> {
                       PixelArtButton(
                           text: AppConfig.isOffline ? "projects" : "log out",
                           callback: () {
+                            // pushAndRemoveUntil(..., (_) => false) removes
+                            // every screen below, so old project lists never
+                            // pile up behind this one.
                             if (AppConfig.isOffline) {
-                              Navigator.pushReplacement(
+                              Navigator.pushAndRemoveUntil(
                                   context,
                                   MaterialPageRoute(
                                     builder: (context) => const LoadProjectScreen(),
-                                  ));
+                                  ),
+                                  (_) => false);
                               return;
                             }
                             context.read<AuthCubit>().signOut();
-                            Navigator.pushReplacement(
+                            Navigator.pushAndRemoveUntil(
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) => LoginScreen(),
-                                ));
+                                ),
+                                (_) => false);
                           },
                           fontsize: 12),
                       SizedBox(

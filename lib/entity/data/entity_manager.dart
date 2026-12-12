@@ -108,20 +108,46 @@ class EntityManager extends ChangeNotifier {
   }
 
   EntityManager._internal() {
+    _emptyScene();
+  }
+
+  /// Empties everything back to how it is when the app starts: only the
+  /// editor camera, no prefabs, no variables, nothing selected. Call it
+  /// before opening a project.
+  ///
+  /// Not the same as [reset], which only undoes play mode (puts destroyed
+  /// entities back and restores variables).
+  void clearProject() {
+    _emptyScene();
+    notifyListeners();
+  }
+
+  void _emptyScene() {
+    for (final timer in _destroyTimers.values) {
+      timer.cancel();
+    }
+    _destroyTimers.clear();
+    _entitiesToAdd.clear();
+    _entitiesToRemove.clear();
+    _entitiesBeingDestroyed.clear();
+    _removedEntities.clear();
+    prefabs.clear();
+    globalVariables.clear();
+    _dirtyVariables.clear();
+
+    final mainCamera = CameraEntity(
+      name: "mainCamera",
+      position: Offset.zero,
+      rotation: 0,
+      zoom: 1.0,
+      isEditorCamera: true,
+    );
     _entities = {
-      EntityType.cameras: {
-        "mainCamera": CameraEntity(
-          name: "mainCamera",
-          position: Offset.zero,
-          rotation: 0,
-          zoom: 1.0,
-          isEditorCamera: true,
-        ),
-      }
+      EntityType.cameras: {"mainCamera": mainCamera},
     };
     isRelease = false;
     _activeEntity = null;
-    _activeCamera = _entities[EntityType.cameras]!["mainCamera"] as CameraEntity;
+    _activeCamera = mainCamera;
   }
 
   Map<EntityType, Map<String, Entity>> get entities => _entities;
@@ -435,70 +461,56 @@ class EntityManager extends ChangeNotifier {
     };
   }
 
+  /// Replaces the scene with a saved project.
+  ///
+  /// Everything is read into local variables first. If any part of the file
+  /// can't be read, this throws before the current scene is touched, so a
+  /// broken file never leaves half of one project mixed with another.
   void fromJson(Map<String, dynamic> json) {
-    // Cancel any existing timers
-    for (var timer in _destroyTimers.values) {
-      timer.cancel();
-    }
-    isRelease = json['release'];
-    _destroyTimers.clear();
-    _entitiesBeingDestroyed.clear();
-
-    _entities = {}; // Reset current entities
-
+    // 1. Read everything. Nothing below changes the current scene.
+    final loadedEntities = <EntityType, Map<String, Entity>>{};
     final entitiesJson = json['entities'] as Map<String, dynamic>;
     for (final typeEntry in entitiesJson.entries) {
       final type = EntityType.values.firstWhere((e) => e.name == typeEntry.key);
-      final entityMap = (typeEntry.value as Map<String, dynamic>).map(
+      loadedEntities[type] = (typeEntry.value as Map<String, dynamic>).map(
         (id, entityJson) =>
             MapEntry(id, Entity.fromJson(entityJson as Map<String, dynamic>)),
       );
-      _entities[type] = entityMap;
     }
 
-    globalVariables.clear();
-    globalVariables.addAll(
-      (json['globalVariables'] as Map<String, dynamic>?) ?? {},
-    );
+    final loadedGlobals =
+        (json['globalVariables'] as Map<String, dynamic>?) ?? {};
 
-    final prefabJson = json['prefabs'] as Map<String, dynamic>?;
-    if (prefabJson != null) {
-      prefabs.clear();
-      for (final entry in prefabJson.entries) {
-        prefabs[entry.key] = Entity.fromJson(entry.value);
-      }
-    }
+    final loadedPrefabs = {
+      for (final entry
+          in ((json['prefabs'] as Map<String, dynamic>?) ?? {}).entries)
+        entry.key: Entity.fromJson(entry.value as Map<String, dynamic>),
+    };
 
-    // Restore removed entities
-    _removedEntities.clear();
-    final removedEntitiesJson = json['removedEntities'] as List<dynamic>?;
-    if (removedEntitiesJson != null) {
-      for (final entityJson in removedEntitiesJson) {
-        _removedEntities.add(Entity.fromJson(entityJson as Map<String, dynamic>));
-      }
-    }
+    final loadedRemoved = [
+      for (final entityJson in (json['removedEntities'] as List<dynamic>?) ?? [])
+        Entity.fromJson(entityJson as Map<String, dynamic>),
+    ];
 
-    _activeEntity = null;
+    // 2. Everything was read: swap it in.
+    _emptyScene();
+    isRelease = json['release'] as bool? ?? false;
+    globalVariables.addAll(loadedGlobals);
+    prefabs.addAll(loadedPrefabs);
+    _removedEntities.addAll(loadedRemoved);
 
-    // Restore the camera
-    final cameraMap = _entities[EntityType.cameras];
-    if (cameraMap != null && cameraMap.isNotEmpty) {
-      final editorCamera = cameraMap.values
-          .whereType<CameraEntity>()
-          .firstWhere((cam) => cam.isEditorCamera, orElse: () => cameraMap.values.first as CameraEntity);
-      _activeCamera = editorCamera;
+    final cameras = loadedEntities[EntityType.cameras]?.values
+            .whereType<CameraEntity>()
+            .toList() ??
+        [];
+    if (cameras.isNotEmpty) {
+      // Use the saved cameras, starting with the editor camera.
+      _entities = loadedEntities;
+      _activeCamera = cameras.firstWhere((cam) => cam.isEditorCamera,
+          orElse: () => cameras.first);
     } else {
-      // If no cameras exist at all, create one to avoid crash
-      final fallbackCamera = CameraEntity(
-        name: "mainCamera",
-        position: const Offset(0, 100),
-        rotation: 0,
-        zoom: 1.0,
-        isEditorCamera: true,
-        isActive: true,
-      );
-      _entities[EntityType.cameras] = {"mainCamera": fallbackCamera};
-      _activeCamera = fallbackCamera;
+      // No camera in the file: keep the main camera _emptyScene made.
+      _entities = {...loadedEntities, EntityType.cameras: _entities[EntityType.cameras]!};
     }
 
     notifyListeners();

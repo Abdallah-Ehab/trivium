@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import 'package:scratch_clone/animation_feature/data/animation_controller_component.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/game_scene/test_game_loop.dart';
+import 'package:scratch_clone/main_screen_and_loading_projects/presentation/project_loading_Screens.dart';
 import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -128,7 +129,21 @@ class _GameLoaderPageState extends State<GameLoaderPage> {
 
     return Scaffold(
       body: Center(
-        child: Text(_errorMessage ?? 'Unexpected error'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_errorMessage ?? 'Unexpected error'),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const LoadProjectScreen()),
+                (_) => false,
+              ),
+              child: const Text('Back to projects'),
+            ),
+          ],
+        ),
       ),
     );
   }

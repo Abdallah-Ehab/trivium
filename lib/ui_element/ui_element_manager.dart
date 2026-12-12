@@ -40,6 +40,14 @@ class UiElementManager extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Removes every UI element and the selection. Call it before opening a
+  /// project.
+  void clearProject() {
+    uiElements = {};
+    _activeUIElement = null;
+    notifyListeners();
+  }
+
   void fromJson(json){
     uiElements = {};
 

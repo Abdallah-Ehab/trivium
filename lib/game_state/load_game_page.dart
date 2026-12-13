@@ -1,14 +1,11 @@
 import 'package:scratch_clone/core/app_config.dart';
-import 'dart:async';
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
-import 'dart:typed_data';
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:scratch_clone/animation_feature/data/animation_controller_component.dart';
+import 'package:scratch_clone/animation_feature/data/frame_images.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/game_scene/test_game_loop.dart';
 import 'package:scratch_clone/main_screen_and_loading_projects/presentation/project_loading_Screens.dart';
@@ -46,7 +43,7 @@ class _GameLoaderPageState extends State<GameLoaderPage> {
       entityManager.fromJson(gameJson);
       uiElementManager.fromJson(gameJson);
 
-      await _restoreAnimationImages(entityManager);
+      await restoreFrameImages(entityManager);
       
       // Go to game view
       if (mounted) {
@@ -62,42 +59,6 @@ class _GameLoaderPageState extends State<GameLoaderPage> {
       });
     }
   }
-
-  Future<void> _restoreAnimationImages(EntityManager entityManager) async {
-    List<Future<void>> tasks = [];
-
-    for (final entityMap in entityManager.entities.values) {
-      for (final entity in entityMap.values) {
-        final animationComponent = entity.getComponent<AnimationControllerComponent>();
-        if (animationComponent == null) continue;
-
-        for (final track in animationComponent.animationTracks.values) {
-          for (final frame in track.frames) {
-            if (frame.imageBase64 != null && frame.image == null) {
-              tasks.add(() async {
-                try {
-                  frame.image = await base64ToImage(frame.imageBase64!);
-                } catch (e) {
-                  debugPrint('Image decode failed for frame: $e');
-                }
-              }());
-            }
-          }
-        }
-      }
-    }
-
-    await Future.wait(tasks);
-  }
-
-  Future<ui.Image> base64ToImage(String base64Str) async {
-    final Uint8List bytes = base64Decode(base64Str);
-    final Completer<ui.Image> completer = Completer();
-    ui.decodeImageFromList(bytes, (ui.Image img) => completer.complete(img));
-    return completer.future;
-  }
-
-
 
   Future<String> _loadGameJsonFromFile(String filename) async {
     final uid = AppConfig.userId;

@@ -17,6 +17,15 @@ class GameErrorManager with ChangeNotifier {
     NodeModel? node,
     String? componentType,
   }) {
+    // A broken node fails on every game step (60 times a second). Keep the
+    // first report only, so one problem shows one message.
+    final alreadyReported = _errors.any((e) =>
+        e.message == message &&
+        e.node == node &&
+        e.entity == entity &&
+        e.componentType == componentType);
+    if (alreadyReported) return;
+
     final error = GameError(
       message: message,
       timestamp: DateTime.now(),
@@ -24,11 +33,12 @@ class GameErrorManager with ChangeNotifier {
       node: node,
       componentType: componentType,
     );
-    
+
     _errors.add(error);
     notifyListeners();
   }
 
+  /// Called when Play starts, so a new run reports its problems again.
   void clearErrors() {
     _errors.clear();
     notifyListeners();

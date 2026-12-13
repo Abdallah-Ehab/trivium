@@ -11,6 +11,7 @@ import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/entity/presentation/add_component_button.dart';
 import 'package:scratch_clone/entity/presentation/add_to_prefabs_button.dart';
 import 'package:scratch_clone/entity/presentation/create_entity_button.dart';
+import 'package:scratch_clone/game_error.dart';
 import 'package:scratch_clone/game_scene/add_global_variable_button.dart';
 import 'package:scratch_clone/game_scene/full_screen_game_view.dart';
 import 'package:scratch_clone/game_scene/game_scene.dart';
@@ -104,6 +105,8 @@ class _TestGameLoopState extends State<TestGameLoop> {
     final storage = context.read<StorageCubit>();
     final beforePlay = SceneSnapshot.take(EntityManager(), UiElementManager());
     final savedBeforePlay = !storage.hasUnsavedChanges;
+    // Errors are reported once per run; start this run with none.
+    GameErrorManager().clearErrors();
     gameState.isPlaying = true;
 
     // Waits here until the full-screen game is closed.

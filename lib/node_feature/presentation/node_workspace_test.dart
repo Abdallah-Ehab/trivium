@@ -93,7 +93,7 @@ class _NodeWorkspaceTestState extends State<NodeWorkspaceTest> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
       ),
-      drawer: NodeDeck(),
+      endDrawer: NodeDeck(),
       body: ChangeNotifierProvider.value(
         value: widget.nodeComponent, // Use the passed nodeComponent
         child: ChangeNotifierProvider.value(

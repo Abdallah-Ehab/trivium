@@ -27,11 +27,17 @@ class _GameSceneState extends State<GameScene> {
       value: gameError,
       child:
           Consumer<GameErrorManager>(builder: (context, errorManager, child) {
-        if (errorManager.errors.length > _lastErrorCount) {
-          _lastErrorCount = errorManager.errors.length;
+        final errors = errorManager.errors;
+        // Play empties the list; count from zero again.
+        if (errors.length < _lastErrorCount) _lastErrorCount = 0;
+        if (errors.length > _lastErrorCount) {
+          final newErrors = errors.sublist(_lastErrorCount);
+          _lastErrorCount = errors.length;
 
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            _showErrorToast(context, errorManager.errors.last);
+            for (final error in newErrors) {
+              _showErrorToast(context, error);
+            }
           });
         }
         return Scaffold(

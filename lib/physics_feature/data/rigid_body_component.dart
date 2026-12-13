@@ -213,7 +213,9 @@ class RigidBodyComponent extends Component {
     // Clamp fallProgress to prevent excessive speeds
     fallProgress = fallProgress.clamp(0, maxFallSpeed);
 
-    velocity += Offset(0, gravity * fallProgress * mass * resistance);
+    // No mass here: gravity pulls heavy and light things the same way
+    // (mass only matters when something pushes, see applyForce).
+    velocity += Offset(0, gravity * fallProgress * resistance);
   }
 
   // Clamp velocity components

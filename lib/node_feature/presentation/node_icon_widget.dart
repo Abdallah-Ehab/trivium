@@ -42,9 +42,10 @@ class NodeIconWidget extends StatelessWidget {
         child: Center(child: Image.asset(nodeModel.image)),
       ),
       onDragStarted: () {
-        if (Scaffold.of(context).isDrawerOpen) {
-          Scaffold.of(context).closeDrawer();
-        }
+        // Close the node menu so the board is visible and can take the drop.
+        final scaffold = Scaffold.of(context);
+        if (scaffold.isDrawerOpen) scaffold.closeDrawer();
+        if (scaffold.isEndDrawerOpen) scaffold.closeEndDrawer();
       },
     );
   }

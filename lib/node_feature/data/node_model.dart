@@ -2,34 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:scratch_clone/core/result.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
-import 'package:scratch_clone/node_feature/data/flow_control_nodes/condition_group_node.dart';
-import 'package:scratch_clone/node_feature/data/flow_control_nodes/else_node.dart';
-import 'package:scratch_clone/node_feature/data/flow_control_nodes/if_node.dart';
-import 'package:scratch_clone/node_feature/data/math_nodes/add_node.dart';
-import 'package:scratch_clone/node_feature/data/math_nodes/div_node.dart';
-import 'package:scratch_clone/node_feature/data/math_nodes/mul_node.dart';
-import 'package:scratch_clone/node_feature/data/math_nodes/subtract_node.dart';
+import 'package:scratch_clone/node_feature/data/node_registry.dart';
 import 'package:scratch_clone/node_feature/data/node_types.dart';
-import 'package:scratch_clone/node_feature/data/object_property_nodes/get_property_node.dart';
-import 'package:scratch_clone/node_feature/data/output_nodes/branch_node.dart';
-import 'package:scratch_clone/node_feature/data/output_nodes/statement_group_node.dart';
-import 'package:scratch_clone/node_feature/data/physics_related_nodes/collision_detection_node.dart';
-import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/apply_force_node.dart';
-import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/flip_node.dart';
-import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/move_for_node.dart';
-import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/move_node.dart';
-import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/move_towards_node.dart';
-import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/teleport_node.dart';
-import 'package:scratch_clone/node_feature/data/spawn_node/destroy_entity_node.dart';
-import 'package:scratch_clone/node_feature/data/spawn_node/spawn_node.dart';
-import 'package:scratch_clone/node_feature/data/spawn_node/spawn_node_at_position.dart';
-import 'package:scratch_clone/node_feature/data/time_related_nodes/wait_for_node.dart';
-import 'package:scratch_clone/node_feature/data/variable_related_nodes/declare_list_node.dart';
-import 'package:scratch_clone/node_feature/data/variable_related_nodes/declare_variable_node.dart';
-import 'package:scratch_clone/node_feature/data/variable_related_nodes/decrement_variable_node.dart';
-import 'package:scratch_clone/node_feature/data/variable_related_nodes/get_variable_node.dart';
-import 'package:scratch_clone/node_feature/data/variable_related_nodes/incerement_variable_node.dart';
-import 'package:scratch_clone/node_feature/data/variable_related_nodes/set_variable_node.dart';
 import 'package:scratch_clone/node_feature/presentation/start_node_widget.dart';
 import 'package:uuid/uuid.dart';
 
@@ -89,70 +63,16 @@ abstract class NodeModel with ChangeNotifier {
     return map;
   }
 
-  // static because it's abstract you know 
+  /// Builds the right kind of node from its saved JSON, using the "type"
+  /// field. Throws on a type it doesn't know, so a project that can't be
+  /// read fully isn't half-loaded.
   static NodeModel fromJson(Map<String, dynamic> json) {
-    final type = json['type'] ;
-
-    switch (type) {
-      case 'StartNode':
-        return StartNode.fromJson(json);
-      case 'MoveNode':
-        return MoveNode.fromJson(json);
-      case 'IfNode':
-        return IfNode.fromJson(json);
-      case 'ElseNode':
-        return ElseNode.fromJson(json);
-      case 'DeclareVariableNode':
-        return DeclareVariableNode.fromJson(json);
-      case 'ConditionGroupNode':
-        return ConditionGroupNode.fromJson(json);
-      case 'StatementGroupNode':
-        return StatementGroupNode.fromJson(json);
-      case 'SetVariableNode':
-      return SetVariableNode.fromJson(json);
-      case 'TeleportNode':
-      return TeleportNode.fromJson(json);
-      case 'GetPropertyFromEntityNode':
-      return GetPropertyFromEntityNode.fromJson(json);
-      case 'WaitForNode':
-      return WaitForNode.fromJson(json);
-      case 'ApplyForceNode':
-      return ApplyForceNode.fromJson(json);
-      case 'BranchNode':
-      return BranchNode.fromJson(json);
-      case 'SpawnAtNode':
-      return SpawnAtNode.fromJson(json);
-      case 'GetVariableNode':
-      return GetVariableNode.fromJson(json);
-      case 'AddNode':
-      return AddNode.fromJson(json);
-      case 'SubtractNode':
-      return SubtractNode.fromJson(json);
-      case 'DivideNode':
-      return DivideNode.fromJson(json);
-      case 'MultiplyNode':
-      return MultiplyNode.fromJson(json);
-      case 'DestroyEntityNode':
-      return DestroyEntityNode.fromJson(json);
-      case 'DetectCollisionNode':
-      return DetectCollisionNode.fromJson(json);
-      case 'IncrementVariableNode':
-      return IncrementVariableNode.fromJson(json);
-      case 'DecrementVariableNode':
-      return DecrementVariableNode.fromJson(json);
-      case 'MoveForSecondsNode':
-      return MoveForSecondsNode.fromJson(json);
-      case 'SimpleFlipNode':
-      return SimpleFlipNode.fromJson(json);
-      case 'MoveTowardsNode':
-      return MoveTowardsNode.fromJson(json);
-      case 'SpawnEntityNode':
-      return SpawnEntityNode.fromJson(json);
-      case 'DeclareListNode':
-      return DeclareListNode.fromJson(json);
-      default:
-        throw UnimplementedError('Unknown NodeModel type: $type');
+    final type = json['type'];
+    final fromJson = nodeFromJsonByType[type];
+    if (fromJson == null) {
+      throw UnimplementedError('Unknown NodeModel type: $type');
     }
+    return fromJson(json);
   }
 
   void reset(){

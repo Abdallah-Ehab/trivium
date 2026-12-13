@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/camera_feature/data/camera_entity.dart';
+import 'package:scratch_clone/core/fixed_step_clock.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/entity/presentation/entity_renderer.dart';
@@ -25,6 +26,8 @@ class FullscreenGameView extends StatefulWidget {
 class _FullscreenGameViewState extends State<FullscreenGameView>
     with TickerProviderStateMixin {
   late Ticker _ticker;
+  // Runs the game at the same speed on 60 Hz and 120 Hz screens.
+  final _clock = FixedStepClock();
 
   @override
   void initState() {
@@ -38,8 +41,8 @@ class _FullscreenGameViewState extends State<FullscreenGameView>
     ]);
 
     _ticker = createTicker((elapsed) {
-      var entityManager = Provider.of<EntityManager>(context, listen: false);
-      entityManager.update(elapsed);
+      final entityManager = Provider.of<EntityManager>(context, listen: false);
+      _clock.advance(elapsed, entityManager.update);
     });
     _ticker.start();
   }

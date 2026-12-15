@@ -1,7 +1,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:scratch_clone/core/result.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
@@ -34,23 +33,17 @@ class WaitForNode extends NodeModel {
   }
 
   @override
-  Result<bool> execute([Entity? activeEntity, Duration? dt = Duration.zero]) {
+  StepResult run(Entity entity, Duration gameTime) {
     if (_lastUpdate == null) {
-      _lastUpdate = dt;
-      return Result.success(result: false);
+      _lastUpdate = gameTime;
+      return const Running();
     }
 
-    final delta = dt! - _lastUpdate!;
-    _accumulatedTime += delta.inMicroseconds / 1e6;
-    _lastUpdate = dt;
+    _accumulatedTime += (gameTime - _lastUpdate!).inMicroseconds / 1e6;
+    _lastUpdate = gameTime;
 
-    if (_accumulatedTime >= waitSeconds) {
-      _accumulatedTime = 0.0;
-      _lastUpdate = null;
-      return Result.success(result: true);
-    }
-
-    return Result.success(result: false);
+    if (_accumulatedTime >= waitSeconds) return Done(child);
+    return const Running();
   }
 
   void setWaitSeconds(double value) {

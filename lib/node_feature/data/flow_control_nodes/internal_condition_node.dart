@@ -24,13 +24,13 @@ class InternalConditionNode extends LogicElementNode with HasOutput {
 
   @override
   @override
-Result<bool> execute([Entity? entity,Duration? dt]) {
+Result<bool> execute([Entity? activeEntity, Duration? dt]) {
   if (firstOperand == null || secondOperand == null || comparisonOperator.isEmpty) {
     return Result.failure(errorMessage: "Missing operand or operator.");
   }
 
-  final parsed1 = _parseValue(firstOperand, entity);
-  final parsed2 = _parseValue(secondOperand, entity);
+  final parsed1 = _parseValue(firstOperand, activeEntity);
+  final parsed2 = _parseValue(secondOperand, activeEntity);
 
   switch (comparisonOperator) {
     case '==':

@@ -2,8 +2,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/result.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
-import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/ui_element/joystick/presentation/joy_stick_control_panel.dart';
 import 'package:scratch_clone/ui_element/joystick/presentation/my_joy_stick_widget.dart';
 import 'package:scratch_clone/ui_element/ui_element.dart';
@@ -33,11 +33,12 @@ class JoyStickElement extends UIElement with ChangeNotifier {
     this.allowGlobals = false,
   });
   
-  void _setVariableValue(String variableName, double value, Entity? entity) {
+  void _setVariableValue(
+      World world, String variableName, double value, Entity? entity) {
     if (allowGlobals) {
       // Check global variables first (favor global over entity)
-      if (EntityManager().globalVariables.containsKey(variableName)) {
-        EntityManager().setGlobalVariable(variableName, value);
+      if (world.entities.globalVariables.containsKey(variableName)) {
+        world.entities.setGlobalVariable(variableName, value);
         return;
       }
     }
@@ -48,18 +49,18 @@ class JoyStickElement extends UIElement with ChangeNotifier {
     }
   }
   
-  Result<String> control(double xValue, double yValue) {
+  Result<String> control(World world, double xValue, double yValue) {
     if (entityName != null) {
-      Entity? entity = EntityManager().getActorByName(entityName!);
+      Entity? entity = world.entities.getActorByName(entityName!);
       if (entity == null) {
         return Result.failure(errorMessage: "entity is null");
       }
       
       // Set X variable
-      _setVariableValue(xName, xValue, entity);
+      _setVariableValue(world, xName, xValue, entity);
       
       // Set Y variable
-      _setVariableValue(yName, yValue, entity);
+      _setVariableValue(world, yName, yValue, entity);
     } else {
       return Result.failure(errorMessage: "entityName is null");
     }

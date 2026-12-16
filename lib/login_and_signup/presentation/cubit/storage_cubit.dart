@@ -5,8 +5,7 @@ import 'dart:io';
 
 import 'package:bloc/bloc.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:scratch_clone/entity/data/entity_manager.dart';
-import 'package:scratch_clone/ui_element/ui_element_manager.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 part 'storage_state.dart';
@@ -28,19 +27,23 @@ class StorageCubit extends Cubit<StorageState> {
   String? _lastSavedJson;
 
   /// The open project (scene + UI elements), as a save would write it.
-  static Map<String, dynamic> _currentProject() =>
-      EntityManager().toJson()..addAll(UiElementManager().toJson());
+  static Map<String, dynamic> _projectJson(World world) =>
+      world.entities.toJson()..addAll(world.ui.toJson());
 
-  /// Records the open project as saved: call it right after opening one.
-  void markSaved() => _lastSavedJson = jsonEncode(_currentProject());
+  /// Records the open project ([world]) as saved: call it right after
+  /// opening one.
+  void markSaved(World world) =>
+      _lastSavedJson = jsonEncode(_projectJson(world));
 
-  /// Whether the open project changed since it was opened or last saved.
-  bool get hasUnsavedChanges =>
-      _lastSavedJson != null && jsonEncode(_currentProject()) != _lastSavedJson;
+  /// Whether the open project ([world]) changed since it was opened or last
+  /// saved.
+  bool hasUnsavedChanges(World world) =>
+      _lastSavedJson != null &&
+      jsonEncode(_projectJson(world)) != _lastSavedJson;
 
-  /// Saves the open project. Returns whether it worked; the result is also
-  /// emitted as [StorageSuccess] or [StorageError].
-  Future<bool> uploadCurrentJson() async {
+  /// Saves the open project ([world]). Returns whether it worked; the result
+  /// is also emitted as [StorageSuccess] or [StorageError].
+  Future<bool> uploadCurrentJson(World world) async {
     emit(StorageLoading());
     try {
       final filename = await readCurrentProject();
@@ -50,7 +53,7 @@ class StorageCubit extends Cubit<StorageState> {
 
       // Taken now: edits made while the file is being written still count
       // as unsaved.
-      final project = _currentProject();
+      final project = _projectJson(world);
       final projectText = jsonEncode(project);
 
       final userDir = Directory('${(await _documentsDirectory()).path}/$uid');

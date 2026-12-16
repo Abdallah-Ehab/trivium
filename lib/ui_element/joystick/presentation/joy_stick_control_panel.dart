@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/ui_element/joystick/data/joy_stick_element.dart';
@@ -36,7 +37,7 @@ class JoyStickControlPanelState extends State<JoyStickControlPanel> {
 
   bool _variableExists(String variableName, Entity? entity) {
     if (widget.joyStickElement.allowGlobals) {
-      if (EntityManager().globalVariables.containsKey(variableName)) {
+      if (context.read<EntityManager>().globalVariables.containsKey(variableName)) {
         return true;
       }
     }
@@ -54,7 +55,7 @@ class JoyStickControlPanelState extends State<JoyStickControlPanel> {
     final xName = xNameController.text;
     final yName = yNameController.text;
 
-    Entity? entity = EntityManager().getActorByName(entityName);
+    Entity? entity = context.read<EntityManager>().getActorByName(entityName);
     if (entity == null) {
       setState(() => errorMessage = "Entity '$entityName' not found.");
       return;

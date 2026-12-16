@@ -1,12 +1,10 @@
 import 'dart:developer';
 import 'dart:ui' as ui;
-import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:scratch_clone/camera_feature/data/camera_entity.dart';
 import 'package:scratch_clone/component/component.dart';
 import 'package:scratch_clone/core/world.dart';
-import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/entity/data/light_entity.dart';
 import 'package:scratch_clone/node_feature/data/node_component.dart';
 import 'package:scratch_clone/physics_feature/data/collider_component.dart';
@@ -197,11 +195,8 @@ abstract class Entity with ChangeNotifier {
     notifyListeners();
   }
 
-  void addChild(String name){
-    final child = EntityManager().getAbsolutelyAllEntities().firstWhereOrNull((entity)=>entity.name == name);
-    if(child != null){
-      children.add(child);
-    }
+  void addChild(Entity child){
+    children.add(child);
     notifyListeners();
   }
 

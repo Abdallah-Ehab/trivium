@@ -1,3 +1,4 @@
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/main_screen_and_loading_projects/presentation/project_loading_Screens.dart';
 import 'package:scratch_clone/core/app_config.dart';
 import 'dart:io';
@@ -11,7 +12,6 @@ import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/entity/presentation/add_component_button.dart';
 import 'package:scratch_clone/entity/presentation/add_to_prefabs_button.dart';
 import 'package:scratch_clone/entity/presentation/create_entity_button.dart';
-import 'package:scratch_clone/game_error.dart';
 import 'package:scratch_clone/game_scene/add_global_variable_button.dart';
 import 'package:scratch_clone/game_scene/full_screen_game_view.dart';
 import 'package:scratch_clone/game_scene/game_scene.dart';
@@ -23,7 +23,6 @@ import 'package:scratch_clone/login_and_signup/presentation/cubit/storage_cubit.
 import 'package:scratch_clone/login_and_signup/presentation/cubit/authentacation_cubit.dart';
 import 'package:scratch_clone/login_and_signup/presentation/login_screen.dart';
 import 'package:scratch_clone/ui_element/ui_button/presentation/add_ui_element_button.dart';
-import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 
 class TestGameLoop extends StatefulWidget {
   const TestGameLoop({super.key});
@@ -47,7 +46,7 @@ class _TestGameLoopState extends State<TestGameLoop> {
   void initState() {
     super.initState();
     // The project was just opened: that is its saved state.
-    context.read<StorageCubit>().markSaved();
+    context.read<StorageCubit>().markSaved(context.read<World>());
     _appLifecycle = AppLifecycleListener(
       onExitRequested: _onExitRequested,
       onStateChange: _onAppStateChange,
@@ -75,7 +74,8 @@ class _TestGameLoopState extends State<TestGameLoop> {
     if (!(Platform.isAndroid || Platform.isIOS)) return;
     if (state != AppLifecycleState.paused || _playSession != null) return;
     final storage = context.read<StorageCubit>();
-    if (storage.hasUnsavedChanges) storage.uploadCurrentJson();
+    final world = context.read<World>();
+    if (storage.hasUnsavedChanges(world)) storage.uploadCurrentJson(world);
   }
 
   /// Leaves the project through [goTo], after asking about unsaved work.
@@ -103,10 +103,11 @@ class _TestGameLoopState extends State<TestGameLoop> {
   Future<void> _play() async {
     final gameState = Provider.of<GameState>(context, listen: false);
     final storage = context.read<StorageCubit>();
-    final beforePlay = SceneSnapshot.take(EntityManager(), UiElementManager());
-    final savedBeforePlay = !storage.hasUnsavedChanges;
+    final world = context.read<World>();
+    final beforePlay = SceneSnapshot.take(world.entities, world.ui);
+    final savedBeforePlay = !storage.hasUnsavedChanges(world);
     // Errors are reported once per run; start this run with none.
-    GameErrorManager().clearErrors();
+    world.errors.clearErrors();
     gameState.isPlaying = true;
 
     // Waits here until the full-screen game is closed.
@@ -120,11 +121,11 @@ class _TestGameLoopState extends State<TestGameLoop> {
 
     // Stop what the played scene still has running (sounds, destroy timers),
     // then throw that scene away and bring back the one from before Play.
-    EntityManager().reset();
-    await beforePlay.restore(EntityManager(), UiElementManager());
+    world.entities.reset();
+    await beforePlay.restore(world.entities, world.ui);
     // Same content as before Play, but loading gives node plugs new ids, so
     // the JSON text differs. Saved before Play means saved now.
-    if (savedBeforePlay) storage.markSaved();
+    if (savedBeforePlay) storage.markSaved(world);
     gameState.isPlaying = false;
     _playSession = null;
   }

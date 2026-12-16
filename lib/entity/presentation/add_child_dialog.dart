@@ -1,11 +1,12 @@
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/ui_widgets/pixelated_buttons.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 
 class AddChildDialog extends StatefulWidget {
-  final void Function(String selectedEntity) onSubmit;
+  final void Function(Entity child) onSubmit;
   
 
   const AddChildDialog({
@@ -19,7 +20,8 @@ class AddChildDialog extends StatefulWidget {
 
 class _AddChildDialogState extends State<AddChildDialog> {
   Entity? _selectedEntity;
-  final allEntities = EntityManager().getAbsolutelyAllEntities();
+  late final allEntities =
+      context.read<EntityManager>().getAbsolutelyAllEntities();
   @override
   void initState() {
     super.initState();
@@ -83,7 +85,7 @@ class _AddChildDialogState extends State<AddChildDialog> {
           text: 'Add',
           callback: () {
             if (_selectedEntity != null) {
-              widget.onSubmit(_selectedEntity!.name);
+              widget.onSubmit(_selectedEntity!);
               Navigator.of(context).pop();
             }
           },

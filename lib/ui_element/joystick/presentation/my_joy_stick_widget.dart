@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_joystick/flutter_joystick.dart';
 import 'package:provider/provider.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/game_state/game_state.dart';
 import 'package:scratch_clone/ui_element/joystick/data/joy_stick_element.dart';
 
@@ -31,7 +32,8 @@ class MyJoyStickWidget extends StatelessWidget {
         ),
         includeInitialAnimation: false,
         listener: (details) {
-          joyStickElement.control(details.x, details.y);
+          joyStickElement.control(
+              context.read<World>(), details.x, details.y);
         },
       );
     } else {

@@ -13,7 +13,7 @@ class UiTextElementWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gameState = context.watch<GameState>();
-    final entity = EntityManager().getActorByName(text.entityName ?? '');
+    final entity = context.read<EntityManager>().getActorByName(text.entityName ?? '');
 
     return GestureDetector(
       onTap: () {

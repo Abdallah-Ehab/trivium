@@ -1,9 +1,7 @@
 
-import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:scratch_clone/core/result.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
@@ -55,58 +53,40 @@ class MoveTowardsNode extends ValueNode{
   }
 
   @override
-  Result<bool> execute([Entity? activeEntity, Duration? dt]) {
-    if(activeEntity == null){
-      log('active entity is null');
-    }
-    if(dt == null){
-      log('dt is null');
-    }
-    if (activeEntity == null || dt == null) {
-      return Result.failure(errorMessage: "No entity or delta time");
-    }
+  StepResult run(Entity entity, Duration gameTime) {
+    final targetXValue = valuePlug(2).readNumber(entity) ?? targetX;
+    final targetYValue = valuePlug(3).readNumber(entity) ?? targetY;
 
-    final targetXValue = valuePlug(2).readNumber(activeEntity) ?? targetX;
-    final targetYValue = valuePlug(3).readNumber(activeEntity) ?? targetY;
-    
-
-    final effectiveSpeed = speed;
-
+    // The first step only notes the time; moving starts on the next one.
     if (_lastUpdate == null) {
-      _lastUpdate = dt;
-      return Result.success(result: false); // Start movement
+      _lastUpdate = gameTime;
+      return const Running();
     }
 
-    // Calculate delta time from real time
-    final delta = dt - _lastUpdate!;
-    final deltaSeconds = delta.inMicroseconds / 1e6;
-    _lastUpdate = dt;
+    final deltaSeconds = (gameTime - _lastUpdate!).inMicroseconds / 1e6;
+    _lastUpdate = gameTime;
 
-    final current = activeEntity.position;
+    final current = entity.position;
     final target = Offset(targetXValue, targetYValue);
     final direction = target - current;
-    
-    double distance;
+
+    final double distance;
     if (checkXOnly) {
-      distance = (direction.dx).abs(); // Only horizontal distance
+      distance = direction.dx.abs(); // Only horizontal distance
     } else if (checkYOnly) {
-      distance = (direction.dy).abs(); // Only vertical distance
+      distance = direction.dy.abs(); // Only vertical distance
     } else {
-      distance = direction.distance; // Full euclidean distance
+      distance = direction.distance;
     }
 
-    if (distance < 0.1) {
-      reset();
-      return Result.success(result: true); // Done
-    }
+    if (distance < 0.1) return Done(child);
 
-    final stepLength = effectiveSpeed * deltaSeconds;
-    final movement = stepLength >= distance
-        ? direction
-        : direction / distance * stepLength;
+    final stepLength = speed * deltaSeconds;
+    final movement =
+        stepLength >= distance ? direction : direction / distance * stepLength;
 
-    activeEntity.move(x: movement.dx, y: movement.dy);
-    return Result.success(result: false); // Still in progress
+    entity.move(x: movement.dx, y: movement.dy);
+    return const Running();
   }
 
   @override

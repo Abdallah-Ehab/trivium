@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:scratch_clone/core/result.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
 import 'package:scratch_clone/node_feature/data/node_types.dart';
-import 'package:scratch_clone/node_feature/data/time_related_nodes/wait_for_node.dart';
 import 'package:scratch_clone/node_feature/presentation/output_node_widgets/statements_group_node_widget.dart';
 import 'package:scratch_clone/save_load_project_feature.dart/json_helpers.dart';
 
@@ -47,29 +45,30 @@ class StatementGroupNode extends OutputNode {
   }
 
   @override
-  Result execute([Entity? activeEntity, Duration? dt]) {
+  StepResult run(Entity entity, Duration gameTime) {
     while (_currentStatementIndex < statements.length) {
       final node = statements[_currentStatementIndex];
-      final result = node.execute(activeEntity, dt);
-      
-      if (result.errorMessage != null) {
-        return Result.failure(errorMessage: result.errorMessage);
+      switch (node.run(entity, gameTime)) {
+        case Running():
+          return const Running(); // stay on this statement
+        case final Failed failed:
+          return failed;
+        case Done():
+          node.reset();
+          _currentStatementIndex++;
       }
-
-      // Handle wait node - stay on current statement
-      if (node is WaitForNode &&
-          result is Result<bool> &&
-          result.result == false) {
-        return Result.success(result: false); // Still waiting, don't advance
-      }
-
-      // Move to next statement
-      _currentStatementIndex++;
     }
 
-    // All statements completed, reset for next execution
+    _currentStatementIndex = 0; // all done; start from the top next time
+    return Done(child);
+  }
+
+  @override
+  void reset() {
     _currentStatementIndex = 0;
-    return Result.success(result: true);
+    for (final node in statements) {
+      node.reset();
+    }
   }
 
   @override

@@ -1,8 +1,6 @@
-import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:scratch_clone/core/result.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
@@ -37,40 +35,22 @@ class MoveForSecondsNode extends NodeModel {
   }
 
   @override
-  Result<bool> execute([Entity? activeEntity, Duration? dt]) {
-    if (activeEntity == null || dt == null) {
-      return Result.failure(errorMessage: "No entity or delta time");
-    }
-
-    // Initialize on first call
+  StepResult run(Entity entity, Duration gameTime) {
+    // The first step only notes the time; moving starts on the next one.
     if (_lastUpdate == null) {
-      _lastUpdate = dt;
+      _lastUpdate = gameTime;
       _accumulatedTime = 0.0;
-      log('Starting movement for ${duration}s');
-      return Result.success(result: false);
+      return const Running();
     }
 
-    // Calculate actual delta time between frames
-    final delta = dt - _lastUpdate!;
-    final deltaSeconds = delta.inMicroseconds / 1e6;
-    _lastUpdate = dt;
-    
-    // Apply movement based on delta time (smooth movement)
-    activeEntity.move(x: dx * deltaSeconds, y: dy * deltaSeconds);
-    
-    // Accumulate time
+    final deltaSeconds = (gameTime - _lastUpdate!).inMicroseconds / 1e6;
+    _lastUpdate = gameTime;
+
+    entity.move(x: dx * deltaSeconds, y: dy * deltaSeconds);
     _accumulatedTime += deltaSeconds;
-    
-    log('Movement delta: ${deltaSeconds}s, accumulated: ${_accumulatedTime}s/${duration}s');
-    
-    if (_accumulatedTime >= duration) {
-      log('Movement completed');
-      _accumulatedTime = 0.0;
-      _lastUpdate = null;
-      return Result.success(result: true); // Done, continue to next node
-    }
 
-    return Result.success(result: false); // Not done yet, stay on this node
+    if (_accumulatedTime >= duration) return Done(child);
+    return const Running();
   }
 
   void setDx(double value) {

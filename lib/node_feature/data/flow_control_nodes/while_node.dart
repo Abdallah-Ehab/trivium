@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:scratch_clone/core/result.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
+import 'package:scratch_clone/node_feature/data/interpreter/chain_runner.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
 import 'package:scratch_clone/node_feature/data/node_types.dart';
 import 'package:scratch_clone/node_feature/presentation/flow_control_node_widgets/while_node_widget.dart';
@@ -27,40 +27,47 @@ class WhileNode extends InputOutputNode {
     ];
   }
 
+  final _body = ChainRunner();
+
+  /// True while a pass through the body is still running (it has a Wait).
+  bool _inPass = false;
+
+  /// One pass through the body per game step, like Scratch's loops: the
+  /// game keeps drawing while a loop runs, and a loop that never ends can't
+  /// freeze it.
   @override
-  Result<bool> execute([Entity? activeEntity,Duration? dt]) {
+  StepResult run(Entity entity, Duration gameTime) {
     if (input == null) {
-      return Result.failure(
-          errorMessage: "WhileNode is missing a condition input.");
+      return Failed('WhileNode is missing a condition input.', this);
     }
-
     if (output == null) {
-      return Result.failure(
-          errorMessage: "WhileNode is missing a statement output.");
+      return Failed('WhileNode is missing a statement output.', this);
     }
 
-    while (true) {
-      final conditionResult = input!.execute(activeEntity);
-      if (conditionResult is! Result<bool>) {
-        return Result.failure(
-            errorMessage: "Condition did not return a boolean.");
+    if (!_inPass) {
+      final condition = input!.execute(entity, gameTime);
+      if (condition.errorMessage != null) {
+        return Failed(condition.errorMessage!, input!);
       }
-
-      if (conditionResult.errorMessage != null) {
-        return Result.failure(
-            errorMessage: "Condition error: ${conditionResult.errorMessage}");
+      if (condition.result is! bool) {
+        return Failed('The While condition must give true or false.', this);
       }
-
-      if (conditionResult.result != true) {
-        return Result.success(result: false); // Exit loop
-      }
-
-      final bodyResult = output!.execute(activeEntity);
-      if (bodyResult.errorMessage != null) {
-        return Result.failure(
-            errorMessage: "Loop body error: ${bodyResult.errorMessage}");
-      }
+      if (condition.result == false) return Done(child); // loop is over
+      _inPass = true;
     }
+
+    final pass = _body.step(output, entity, gameTime);
+    if (pass is Done) {
+      _inPass = false;
+      return const Running(); // check the condition again next step
+    }
+    return pass;
+  }
+
+  @override
+  void reset() {
+    _inPass = false;
+    _body.reset();
   }
 
   @override

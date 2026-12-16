@@ -1,10 +1,9 @@
-import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:scratch_clone/core/result.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
+import 'package:scratch_clone/node_feature/data/interpreter/chain_runner.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
 import 'package:scratch_clone/node_feature/data/node_types.dart';
 import 'package:scratch_clone/node_feature/presentation/flow_control_node_widgets/else_node_widget.dart';
@@ -29,17 +28,21 @@ class ElseNode extends InputOutputNode {
 
 
 
+  // Normally the If above runs the Else body (see IfNode.run) and the
+  // script never reaches this node. An Else with no If above it runs its
+  // body every time, as it always did.
+  final _body = ChainRunner();
+
   @override
-  Result execute([Entity? activeEntity,Duration? dt]) {
-    if (output != null) {
-      final statementResult = output!.execute(activeEntity);
-      if (statementResult.errorMessage != null) {
-        log('else is executed');
-        return Result.failure(errorMessage: statementResult.errorMessage);
-      }
-    }
-    return Result.success(result: null);
+  StepResult run(Entity entity, Duration gameTime) {
+    return switch (_body.step(output, entity, gameTime)) {
+      Done() => Done(child),
+      final other => other,
+    };
   }
+
+  @override
+  void reset() => _body.reset();
 
   @override
   Widget buildNode() {

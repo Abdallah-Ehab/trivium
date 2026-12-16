@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:provider/provider.dart';
-import 'package:scratch_clone/core/result.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
+import 'package:scratch_clone/node_feature/data/interpreter/chain_runner.dart';
+import 'package:scratch_clone/node_feature/data/flow_control_nodes/else_node.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
 import 'package:scratch_clone/node_feature/data/node_types.dart';
 import 'package:scratch_clone/node_feature/presentation/flow_control_node_widgets/if_node_widget.dart';
@@ -32,27 +33,45 @@ class IfNode extends InputOutputNode {
           }
           
 
+  /// Runs the If body or the Else body, across as many steps as it needs.
+  final _body = ChainRunner();
+
+  /// Which body this pass chose (true: the If body, false: the Else body),
+  /// or null before the condition is checked.
+  bool? _conditionWasTrue;
+
+  /// The Else connected under this If, if there is one.
+  ElseNode? get _else => child is ElseNode ? child as ElseNode : null;
+
   @override
-  Result<bool> execute([Entity? activeEntity,Duration? dt]) {
-    if (input != null) {
-      Result<bool> conditionResult =
-          input!.execute(activeEntity,dt) as Result<bool>;
-      if (conditionResult.errorMessage != null) {
-        return Result.failure(errorMessage: conditionResult.errorMessage);
-      }
-      if (conditionResult.result != null && !conditionResult.result!) {
-        return Result.success(result: false);
-      }
-    }
-
-    if (output != null) {
-      Result statementResult = output!.execute(activeEntity,dt);
-      if (statementResult.errorMessage != null) {
-        return Result.failure(errorMessage: statementResult.errorMessage);
+  StepResult run(Entity entity, Duration gameTime) {
+    if (_conditionWasTrue == null) {
+      if (input == null) {
+        _conditionWasTrue = true; // no condition: always run the body
+      } else {
+        final condition = input!.execute(entity, gameTime);
+        if (condition.errorMessage != null) {
+          return Failed(condition.errorMessage!, input!);
+        }
+        if (condition.result is! bool) {
+          return Failed('The If condition must give true or false.', this);
+        }
+        _conditionWasTrue = condition.result as bool;
       }
     }
 
-    return Result.success(result: true);
+    final chosenBody = _conditionWasTrue! ? output : _else?.output;
+    return switch (_body.step(chosenBody, entity, gameTime)) {
+      // Skip over the Else: it belongs to this If.
+      Done() => Done(_else != null ? _else!.child : child),
+      final other => other,
+    };
+  }
+
+  @override
+  void reset() {
+    _conditionWasTrue = null;
+    _body.reset();
   }
 
   @override

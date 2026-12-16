@@ -6,27 +6,33 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/actor_entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/game_state/unsaved_changes_dialog.dart';
 import 'package:scratch_clone/login_and_signup/presentation/cubit/storage_cubit.dart';
-import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 
 late Directory documents;
 late StorageCubit storage;
+/// A new, empty project for every test.
+late World world;
 
 /// What confirmLeaveProject answered; null until it has.
 bool? mayLeave;
 
 /// A screen with a "projects" button that asks before leaving.
 Future<void> showEditor(WidgetTester tester) {
-  return tester.pumpWidget(BlocProvider.value(
-    value: storage,
-    child: MaterialApp(
-      home: Builder(
-        builder: (context) => TextButton(
-          onPressed: () async => mayLeave = await confirmLeaveProject(context),
-          child: const Text('projects'),
+  return tester.pumpWidget(Provider.value(
+    value: world,
+    child: BlocProvider.value(
+      value: storage,
+      child: MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => mayLeave = await confirmLeaveProject(context),
+            child: const Text('projects'),
+          ),
         ),
       ),
     ),
@@ -47,17 +53,16 @@ Future<void> tap(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
-void makeAChange() => EntityManager().addEntity(EntityType.actors, 'player',
+void makeAChange() => world.entities.addEntity(EntityType.actors, 'player',
     ActorEntity(name: 'player', tag: 'test', position: Offset.zero, rotation: 0));
 
 void main() {
   setUp(() {
     documents = Directory.systemTemp.createTempSync('trivium_test_');
     storage = StorageCubit(documentsDirectory: () async => documents);
-    EntityManager().clearProject();
-    UiElementManager().clearProject();
+    world = World();
     mayLeave = null;
-    storage.markSaved(); // a project was just opened
+    storage.markSaved(world); // a project was just opened
   });
 
   tearDown(() => documents.deleteSync(recursive: true));
@@ -80,7 +85,7 @@ void main() {
     await tap(tester, 'Cancel');
 
     expect(mayLeave, isFalse);
-    expect(storage.hasUnsavedChanges, isTrue);
+    expect(storage.hasUnsavedChanges(world), isTrue);
   });
 
   testWidgets("Don't save leaves without saving", (tester) async {
@@ -91,7 +96,7 @@ void main() {
     await tap(tester, "Don't save");
 
     expect(mayLeave, isTrue);
-    expect(storage.hasUnsavedChanges, isTrue); // nothing was saved
+    expect(storage.hasUnsavedChanges(world), isTrue); // nothing was saved
   });
 
   testWidgets('Save saves, then leaves', (tester) async {
@@ -108,7 +113,7 @@ void main() {
     await waitForAnswer(tester);
 
     expect(mayLeave, isTrue);
-    expect(storage.hasUnsavedChanges, isFalse);
+    expect(storage.hasUnsavedChanges(world), isFalse);
   });
 
   testWidgets('a failed Save stays, so the work is not lost', (tester) async {
@@ -121,6 +126,6 @@ void main() {
     await waitForAnswer(tester);
 
     expect(mayLeave, isFalse);
-    expect(storage.hasUnsavedChanges, isTrue);
+    expect(storage.hasUnsavedChanges(world), isTrue);
   });
 }

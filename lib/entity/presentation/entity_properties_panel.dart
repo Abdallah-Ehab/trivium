@@ -441,13 +441,7 @@ class EntityPropertiesWidgetState extends State<EntityPropertiesWidget> {
                   showDialog(
                     context: context,
                     builder: (_) => AddChildDialog(
-                      onSubmit: (childName) {
-                        
-                        
-                          entity.addChild(childName);
-                          
-                        
-                      },
+                      onSubmit: (child) => entity.addChild(child),
                     ),
                   );
                 },

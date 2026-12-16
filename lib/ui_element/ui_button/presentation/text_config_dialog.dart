@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
+import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/ui_widgets/pixelated_buttons.dart';
 import 'package:scratch_clone/core/ui_widgets/pixelated_text_feild.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
@@ -42,7 +43,7 @@ class _TextElementConfigDialogState extends State<TextElementConfigDialog> {
     final entityName = entityController.text.trim();
     final variableName = variableController.text.trim();
 
-    final entity = EntityManager().getActorByName(entityName);
+    final entity = context.read<EntityManager>().getActorByName(entityName);
     if (entity == null) {
       setState(() => error = "Entity '$entityName' not found.");
       return;

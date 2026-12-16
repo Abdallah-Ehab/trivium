@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:scratch_clone/entity/data/entity_manager.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/game_state/game_state.dart';
 import 'package:scratch_clone/ui_element/ui_button/data/button_types.dart';
 import 'package:scratch_clone/ui_element/ui_button/presentation/add_ui_element_button.dart';
@@ -56,11 +56,11 @@ class UIButtonElement extends UIElement with ChangeNotifier {
     }
   }
 
-  void trigger({required bool down}) {
-    setVariable(down ? true : false);
+  void trigger(World world, {required bool down}) {
+    setVariable(world, down ? true : false);
   }
 
-  void triggerOnce() {
+  void triggerOnce(World world) {
     if (_onCooldown || entityName == null) return;
 
     final Duration activeTime = activeDuration;
@@ -69,11 +69,11 @@ class UIButtonElement extends UIElement with ChangeNotifier {
     _onCooldown = true;
 
     // Global variable handling
-    if (allowGlobals && EntityManager().globalVariables.containsKey(variableName)) {
-      EntityManager().setGlobalVariable(variableName, true);
+    if (allowGlobals && world.entities.globalVariables.containsKey(variableName)) {
+      world.entities.setGlobalVariable(variableName, true);
 
       Future.delayed(activeTime, () {
-        EntityManager().setGlobalVariable(variableName, false);
+        world.entities.setGlobalVariable(variableName, false);
       });
 
       Future.delayed(cooldownTime, () {
@@ -84,7 +84,7 @@ class UIButtonElement extends UIElement with ChangeNotifier {
     }
 
     // Entity variable handling
-    final entity = EntityManager().getActorByName(entityName!);
+    final entity = world.entities.getActorByName(entityName!);
     if (entity == null) return;
     if (!entity.variables.containsKey(variableName)) return;
 
@@ -99,15 +99,15 @@ class UIButtonElement extends UIElement with ChangeNotifier {
     });
   }
 
-  void setVariable(bool value) {
+  void setVariable(World world, bool value) {
     if (entityName == null) return;
 
-    if (allowGlobals && EntityManager().globalVariables.containsKey(variableName)) {
-      EntityManager().setGlobalVariable(variableName, value);
+    if (allowGlobals && world.entities.globalVariables.containsKey(variableName)) {
+      world.entities.setGlobalVariable(variableName, value);
       return;
     }
 
-    final entity = EntityManager().getActorByName(entityName!);
+    final entity = world.entities.getActorByName(entityName!);
     if (entity == null || !entity.variables.containsKey(variableName)) return;
 
     entity.modifyVariableXToValueY(variableName, value);
@@ -149,9 +149,10 @@ class UIButtonElement extends UIElement with ChangeNotifier {
       builder: (context, gameState, _) {
         return gameState.isPlaying
             ? GestureDetector(
-                onTapDown: (_) => triggerOnce(),
-                onTapUp: (_) => trigger(down: false),
-                onTapCancel: () => trigger(down: false),
+                onTapDown: (_) => triggerOnce(context.read<World>()),
+                onTapUp: (_) => trigger(context.read<World>(), down: false),
+                onTapCancel: () =>
+                    trigger(context.read<World>(), down: false),
                 child: Container(
                   width: 100,
                   height: 100,

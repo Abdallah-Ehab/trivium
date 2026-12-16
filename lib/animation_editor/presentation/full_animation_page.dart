@@ -102,8 +102,8 @@ class _FullAnimationEditorPageState extends State<FullAnimationEditorPage>
           ],
         ),
         floatingActionButton:
-            Consumer<EntityManager>(builder: (context, value, child) {
-          final entity = EntityManager().activeEntity;
+            Consumer<EntityManager>(builder: (context, entityManager, child) {
+          final entity = entityManager.activeEntity;
           return ChangeNotifierProvider.value(
             value: entity,
             child: Consumer<Entity>(

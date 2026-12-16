@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:scratch_clone/core/ui_widgets/pixelated_buttons.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/login_and_signup/presentation/cubit/storage_cubit.dart';
 
 /// What to do with unsaved work when leaving a project.
@@ -55,7 +56,8 @@ class UnsavedChangesDialog extends StatelessWidget {
 /// A failed save returns false, so the user stays and keeps their work.
 Future<bool> confirmLeaveProject(BuildContext context) async {
   final storage = context.read<StorageCubit>();
-  if (!storage.hasUnsavedChanges) return true;
+  final world = context.read<World>();
+  if (!storage.hasUnsavedChanges(world)) return true;
 
   final choice = await showDialog<LeaveChoice>(
     context: context,
@@ -65,7 +67,7 @@ Future<bool> confirmLeaveProject(BuildContext context) async {
     case LeaveChoice.discard:
       return true;
     case LeaveChoice.save:
-      return storage.uploadCurrentJson();
+      return storage.uploadCurrentJson(world);
     case LeaveChoice.cancel:
     case null: // tapped outside the dialog
       return false;

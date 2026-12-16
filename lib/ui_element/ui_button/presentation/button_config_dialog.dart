@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/ui_widgets/pixelated_buttons.dart';
 import 'package:scratch_clone/core/ui_widgets/pixelated_text_feild.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
@@ -93,7 +94,7 @@ class _ButtonConfigDialogState extends State<ButtonConfigDialog> {
   bool _variableExists(String variableName, Entity? entity) {
     if (widget.buttonElement.allowGlobals) {
       // Check global variables first (favor global over entity)
-      if (EntityManager().globalVariables.containsKey(variableName)) {
+      if (context.read<EntityManager>().globalVariables.containsKey(variableName)) {
         return true;
       }
     }
@@ -129,7 +130,7 @@ class _ButtonConfigDialogState extends State<ButtonConfigDialog> {
       return;
     }
 
-    final entity = EntityManager().getActorByName(entityName);
+    final entity = context.read<EntityManager>().getActorByName(entityName);
     if (entity == null) {
       setState(() => error = "Entity '$entityName' not found.");
       return;

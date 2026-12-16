@@ -4,13 +4,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/actor_entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/login_and_signup/presentation/cubit/storage_cubit.dart';
-import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 
 late Directory documents;
 late StorageCubit storage;
+/// A new, empty project for every test.
+late World world;
 
 /// The project file, as tests run offline (folder "local").
 File projectFile(String name) => File('${documents.path}/local/$name.json');
@@ -26,7 +28,7 @@ void createAndOpenProject({String? createdAt}) {
       .writeAsStringSync(jsonEncode({'project': 'game'}));
 }
 
-void addPlayer() => EntityManager().addEntity(EntityType.actors, 'player',
+void addPlayer() => world.entities.addEntity(EntityType.actors, 'player',
     ActorEntity(name: 'player', tag: 'test', position: Offset.zero, rotation: 0));
 
 Map<String, dynamic> readProjectFile() =>
@@ -36,8 +38,7 @@ void main() {
   setUp(() {
     documents = Directory.systemTemp.createTempSync('trivium_test_');
     storage = StorageCubit(documentsDirectory: () async => documents);
-    EntityManager().clearProject();
-    UiElementManager().clearProject();
+    world = World();
   });
 
   tearDown(() async {
@@ -48,40 +49,40 @@ void main() {
   group('hasUnsavedChanges', () {
     test('is false before any project is opened', () {
       addPlayer();
-      expect(storage.hasUnsavedChanges, isFalse);
+      expect(storage.hasUnsavedChanges(world), isFalse);
     });
 
     test('is false right after opening, true after a change', () {
-      storage.markSaved(); // what the editor does when it opens
-      expect(storage.hasUnsavedChanges, isFalse);
+      storage.markSaved(world); // what the editor does when it opens
+      expect(storage.hasUnsavedChanges(world), isFalse);
 
       addPlayer();
 
-      expect(storage.hasUnsavedChanges, isTrue);
+      expect(storage.hasUnsavedChanges(world), isTrue);
     });
 
     test('changing something back counts as no change', () {
-      EntityManager().globalVariables['lives'] = 3;
-      storage.markSaved();
+      world.entities.globalVariables['lives'] = 3;
+      storage.markSaved(world);
 
-      EntityManager().globalVariables['lives'] = 2;
-      expect(storage.hasUnsavedChanges, isTrue);
-      EntityManager().globalVariables['lives'] = 3;
+      world.entities.globalVariables['lives'] = 2;
+      expect(storage.hasUnsavedChanges(world), isTrue);
+      world.entities.globalVariables['lives'] = 3;
 
-      expect(storage.hasUnsavedChanges, isFalse);
+      expect(storage.hasUnsavedChanges(world), isFalse);
     });
   });
 
   group('uploadCurrentJson', () {
     test('writes the project and clears the unsaved state', () async {
       createAndOpenProject(createdAt: '2025-03-01T10:00:00.000');
-      storage.markSaved();
+      storage.markSaved(world);
       addPlayer();
 
-      final saved = await storage.uploadCurrentJson();
+      final saved = await storage.uploadCurrentJson(world);
 
       expect(saved, isTrue);
-      expect(storage.hasUnsavedChanges, isFalse);
+      expect(storage.hasUnsavedChanges(world), isFalse);
       expect((readProjectFile()['entities'] as Map)['actors'], contains('player'));
     });
 
@@ -89,7 +90,7 @@ void main() {
       // Before: every save dropped "createdAt", so the list showed today.
       createAndOpenProject(createdAt: '2025-03-01T10:00:00.000');
 
-      await storage.uploadCurrentJson();
+      await storage.uploadCurrentJson(world);
 
       expect(readProjectFile()['createdAt'], '2025-03-01T10:00:00.000');
     });
@@ -97,7 +98,7 @@ void main() {
     test('gives a date to a project file that had none', () async {
       createAndOpenProject(); // no createdAt
 
-      await storage.uploadCurrentJson();
+      await storage.uploadCurrentJson(world);
 
       expect(DateTime.tryParse(readProjectFile()['createdAt'] as String),
           isNotNull);
@@ -108,23 +109,23 @@ void main() {
 
       final states = expectLater(storage.stream,
           emitsInOrder([isA<StorageLoading>(), isA<StorageSuccess>()]));
-      await storage.uploadCurrentJson();
+      await storage.uploadCurrentJson(world);
       await states;
     });
 
     test('a failed save says so and keeps the work marked unsaved', () async {
       // Before: the error was thrown away and nothing told the user.
-      storage.markSaved();
+      storage.markSaved(world);
       addPlayer();
       // No current.json: the save can't know which file to write.
 
       final states = expectLater(storage.stream,
           emitsInOrder([isA<StorageLoading>(), isA<StorageError>()]));
-      final saved = await storage.uploadCurrentJson();
+      final saved = await storage.uploadCurrentJson(world);
       await states;
 
       expect(saved, isFalse);
-      expect(storage.hasUnsavedChanges, isTrue);
+      expect(storage.hasUnsavedChanges(world), isTrue);
     });
   });
 }

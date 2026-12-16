@@ -1,7 +1,7 @@
 import 'package:scratch_clone/animation_feature/data/animation_track.dart';
 import 'package:scratch_clone/component/component.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
-import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/sound_feature/data/sound_controller_component.dart';
 
 class AnimationControllerComponent extends Component {
@@ -118,9 +118,9 @@ class AnimationControllerComponent extends Component {
   }
 
   @override
-  void update(Duration dt, {required Entity activeEntity}) {
+  void update(Duration dt, {required Entity activeEntity, required World world}) {
     for (Transition transition in transitions) {
-      transition.execute(activeEntity, animComponent: this);
+      transition.execute(activeEntity, world, animComponent: this);
     }
     final track = animationTracks[_currentAnimationTrackName]!;
     final frameDuration = Duration(milliseconds: 1000 ~/ track.fps);
@@ -266,18 +266,18 @@ class Transition {
     );
   }
 
-  void execute(Entity entity,
+  void execute(Entity entity, World world,
       {AnimationControllerComponent? animComponent,
       SoundControllerComponent? soundComponent}) {
     if (animComponent != null) {
-      if (condition.execute(entity)) {
+      if (condition.execute(entity, world)) {
         if (animComponent._currentAnimationTrackName == startTrackName &&
             !animComponent.currentAnimationTrack.mustFinish) {
           animComponent.setTrack(targetTrackName);
         }
       }
     } else {
-      if (condition.execute(entity)) {
+      if (condition.execute(entity, world)) {
         if (soundComponent!.currentlyPlaying == startTrackName) {
           soundComponent.play(targetTrackName);
         }
@@ -317,25 +317,26 @@ class Condition {
       operator: json['operator'] as String,
     );
   }
-  bool execute(Entity entity) {
-    if(EntityManager().globalVariables[entityVariable] != null){
+  bool execute(Entity entity, World world) {
+    final globals = world.entities.globalVariables;
+    if(globals[entityVariable] != null){
       final secondOp = _parseValue(secondOperand);
     switch (operator) {
       case "==":
-        return EntityManager().globalVariables[entityVariable] == secondOp;
+        return globals[entityVariable] == secondOp;
 
       case ">":
-        return EntityManager().globalVariables[entityVariable] > secondOp;
+        return globals[entityVariable] > secondOp;
 
       case "<":
-        return EntityManager().globalVariables[entityVariable] < secondOp;
+        return globals[entityVariable] < secondOp;
 
       case ">=":
-        return EntityManager().globalVariables[entityVariable] >= secondOp;
+        return globals[entityVariable] >= secondOp;
       case "<=":
-        return EntityManager().globalVariables[entityVariable] <= secondOp;
+        return globals[entityVariable] <= secondOp;
       case "!=":
-        return EntityManager().globalVariables[entityVariable] != secondOp;
+        return globals[entityVariable] != secondOp;
       default:
         return false;
     }

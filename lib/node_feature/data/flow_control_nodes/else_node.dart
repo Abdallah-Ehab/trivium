@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/interpreter/chain_runner.dart';
@@ -34,8 +35,8 @@ class ElseNode extends InputOutputNode {
   final _body = ChainRunner();
 
   @override
-  StepResult run(Entity entity, Duration gameTime) {
-    return switch (_body.step(output, entity, gameTime)) {
+  StepResult run(Entity entity, Duration gameTime, World world) {
+    return switch (_body.step(output, entity, gameTime, world)) {
       Done() => Done(child),
       final other => other,
     };

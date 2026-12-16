@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:scratch_clone/component/component.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/physics_feature/data/rigid_body_component.dart';
@@ -21,8 +22,9 @@ class ColliderComponent extends Component {
   void update(
     Duration dt, {
     required Entity activeEntity,
+    required World world,
   }) {
-    final List<Entity> otherEntities = _getCollidableEntities(activeEntity);
+    final List<Entity> otherEntities = _getCollidableEntities(activeEntity, world);
     final activeRigidBody = activeEntity.getComponent<RigidBodyComponent>();
 
     for (var other in otherEntities) {
@@ -45,8 +47,8 @@ class ColliderComponent extends Component {
     }
   }
 
-  List<Entity> _getCollidableEntities(Entity activeEntity) {
-    return EntityManager()
+  List<Entity> _getCollidableEntities(Entity activeEntity, World world) {
+    return world.entities
         .entities[EntityType.actors]!
         .values
         .where(

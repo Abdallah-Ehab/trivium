@@ -3,9 +3,11 @@ import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
 
 class GameErrorManager with ChangeNotifier {
-  static final GameErrorManager _instance = GameErrorManager._internal();
+  static final GameErrorManager _instance = GameErrorManager.fresh();
   factory GameErrorManager() => _instance;
-  GameErrorManager._internal();
+
+  /// A new, separate error list (see World).
+  GameErrorManager.fresh();
 
   final List<GameError> _errors = [];
   

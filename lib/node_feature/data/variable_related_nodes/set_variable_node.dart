@@ -2,8 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/result.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
-import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
 import 'package:scratch_clone/node_feature/data/node_types.dart';
@@ -53,17 +53,17 @@ class SetVariableNode extends ValueNode {
   }
 
   @override
-  Result execute([Entity? activeEntity, Duration? dt]) {
+  Result execute(Entity? activeEntity, Duration? dt, World world) {
     if (activeEntity == null) {
       return Result.failure(errorMessage: "No active entity.");
     }
 
-    final wired = valuePlug(2).read(activeEntity);
+    final wired = valuePlug(2).read(activeEntity, world);
     if (wired != null && wired.errorMessage != null) return wired;
     // Use the wired value if there is a wire, otherwise the typed one.
     final finalValue = wired != null ? wired.result : value;
-    if (EntityManager().globalVariables.containsKey(variableName)) {
-      EntityManager().setGlobalVariable(variableName, finalValue);
+    if (world.entities.globalVariables.containsKey(variableName)) {
+      world.entities.setGlobalVariable(variableName, finalValue);
       return Result.success(result: "Variable '$variableName' updated.");
     } else if (activeEntity.variables.containsKey(variableName)) {
       activeEntity.modifyVariableXToValueY(variableName, finalValue);

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/camera_feature/data/camera_entity.dart';
 import 'package:scratch_clone/core/fixed_step_clock.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/entity/presentation/entity_renderer.dart';
@@ -41,8 +42,7 @@ class _FullscreenGameViewState extends State<FullscreenGameView>
     ]);
 
     _ticker = createTicker((elapsed) {
-      final entityManager = Provider.of<EntityManager>(context, listen: false);
-      _clock.advance(elapsed, entityManager.update);
+      _clock.advance(elapsed, context.read<World>().step);
     });
     _ticker.start();
   }

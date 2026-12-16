@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
@@ -35,7 +36,7 @@ class MoveForSecondsNode extends NodeModel {
   }
 
   @override
-  StepResult run(Entity entity, Duration gameTime) {
+  StepResult run(Entity entity, Duration gameTime, World world) {
     // The first step only notes the time; moving starts on the next one.
     if (_lastUpdate == null) {
       _lastUpdate = gameTime;

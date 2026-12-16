@@ -2,6 +2,7 @@ import 'dart:developer';
 import 'dart:ui';
 
 import 'package:scratch_clone/component/component.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/physics_feature/data/collider_component.dart';
@@ -118,7 +119,11 @@ class RigidBodyComponent extends Component {
     notifyListeners();
   }
 
-  void applyForce({
+  /// Pushes [entity] (the one this rigid body belongs to). [world] is needed
+  /// to check whether it stands on something.
+  void applyForce(
+    Entity entity,
+    World world, {
     double fx = 0.0,
     double fy = 0.0,
   }) {
@@ -128,9 +133,7 @@ class RigidBodyComponent extends Component {
     velocity += Offset(fx / mass, fy / mass);
 
     // Apply resistance (air drag) if not grounded
-    final entity = EntityManager().activeEntity;
-    if(entity == null) return;
-    checkIfGrounded(entity);
+    checkIfGrounded(entity, world);
 
     if (!isGrounded) {
       velocity = Offset(
@@ -153,10 +156,6 @@ class RigidBodyComponent extends Component {
     }
     notifyListeners();
   }
-
-  void applyForceX(double fx) => applyForce(fx: fx);
-
-  void applyForceY(double fy,) => applyForce(fy: fy);
 
   void setVelocity(double vx, double vy) {
     if (isStatic) return;
@@ -202,10 +201,10 @@ class RigidBodyComponent extends Component {
   }
 
   @override
-  void update(Duration dt, {required Entity activeEntity}) {
+  void update(Duration dt, {required Entity activeEntity, required World world}) {
   if (isStatic) return;
 
-  checkIfGrounded(activeEntity);
+  checkIfGrounded(activeEntity, world);
 
   if (!isGrounded && useGravity) {
     fallProgress += gravityAccelerationRate;
@@ -233,12 +232,12 @@ class RigidBodyComponent extends Component {
 
 
 
- void checkIfGrounded(Entity entity) {
+ void checkIfGrounded(Entity entity, World world) {
   final collider = entity.getComponent<ColliderComponent>();
   if (collider == null) return;
 
   final a = collider.getRect(entity);
-  final onGround = EntityManager()
+  final onGround = world.entities
       .entities[EntityType.actors]!
       .values
       .any((other) {

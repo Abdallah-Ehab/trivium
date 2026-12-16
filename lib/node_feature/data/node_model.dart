@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:scratch_clone/core/result.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/node_feature/data/interpreter/step_result.dart';
 export 'package:scratch_clone/node_feature/data/interpreter/step_result.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
@@ -98,15 +99,15 @@ abstract class NodeModel with ChangeNotifier {
   /// true or false, a math node a number, a Move node moves and says so.
   /// Nodes that only make sense step by step (Wait, If, While...) override
   /// [run] instead and keep this default.
-  Result execute([Entity? activeEntity, Duration? dt]) => Result.failure(
+  Result execute(Entity? activeEntity, Duration? dt, World world) => Result.failure(
       errorMessage: '$runtimeType has no value to give; it runs in a script.');
 
   /// Runs this node for one game step as part of a script, and says what
   /// happened: [Done] (go on to the next node), [Running] (call again next
   /// step) or [Failed]. By default a node does its job at once with
   /// [execute] and the script goes on to the node under it.
-  StepResult run(Entity entity, Duration gameTime) {
-    final result = execute(entity, gameTime);
+  StepResult run(Entity entity, Duration gameTime, World world) {
+    final result = execute(entity, gameTime, world);
     if (result.errorMessage != null) return Failed(result.errorMessage!, this);
     return Done(child);
   }
@@ -229,7 +230,7 @@ class StartNode extends NodeModel {
   }
 
   @override
-  Result<String> execute([Entity? activeEntity,Duration? dt]) {
+  Result<String> execute(Entity? activeEntity, Duration? dt, World world) {
     return Result.success(result: "I'm just a cute starting node");
   }
 

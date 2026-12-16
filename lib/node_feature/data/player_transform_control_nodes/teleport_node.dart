@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/result.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
@@ -40,13 +41,13 @@ class TeleportNode extends ValueNode {
   }
 
   @override
-  Result execute([Entity? activeEntity,Duration? dt]) {
+  Result execute(Entity? activeEntity, Duration? dt, World world) {
     if (activeEntity == null) {
       return Result.failure(errorMessage: "No active entity");
     }
 
-    final dx = valuePlug(1).readNumber(activeEntity) ?? 0;
-    final dy = valuePlug(2).readNumber(activeEntity) ?? 0;
+    final dx = valuePlug(1).readNumber(activeEntity, world) ?? 0;
+    final dy = valuePlug(2).readNumber(activeEntity, world) ?? 0;
     activeEntity.teleport(dx: dx, dy: dy);
     return Result.success();
   }

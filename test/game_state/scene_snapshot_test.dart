@@ -2,6 +2,7 @@
 // before Play, whatever the game did to it.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/animation_feature/data/animation_controller_component.dart';
 import 'package:scratch_clone/entity/data/actor_entity.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
@@ -10,8 +11,10 @@ import 'package:scratch_clone/game_state/scene_snapshot.dart';
 import 'package:scratch_clone/physics_feature/data/rigid_body_component.dart';
 import 'package:scratch_clone/ui_element/ui_element_manager.dart';
 
-EntityManager get scene => EntityManager();
-UiElementManager get ui => UiElementManager();
+/// A new, empty game for every test, so nothing leaks between tests.
+late World world;
+EntityManager get scene => world.entities;
+UiElementManager get ui => world.ui;
 
 ActorEntity actor(String name, {Offset position = Offset.zero}) =>
     ActorEntity(name: name, tag: 'test', position: position, rotation: 0);
@@ -22,7 +25,7 @@ Entity? find(String name) =>
 /// Runs the game loop for [frames] frames, like the full-screen view does.
 void play({int frames = 30}) {
   for (var i = 1; i <= frames; i++) {
-    scene.update(Duration(milliseconds: 16 * i));
+    world.step(Duration(milliseconds: 16 * i));
   }
 }
 
@@ -33,10 +36,7 @@ Future<void> stop(SceneSnapshot beforePlay) async {
 }
 
 void main() {
-  setUp(() {
-    scene.clearProject();
-    ui.clearProject();
-  });
+  setUp(() => world = World());
 
   test('a falling entity goes back to where it was placed', () async {
     // Before: Stop left it where it fell.

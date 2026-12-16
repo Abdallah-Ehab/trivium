@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/result.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/flow_control_nodes/logic_element.dart';
@@ -59,7 +60,7 @@ class ConditionGroupNode extends InputNode {
   }
 
   @override
-  Result<bool> execute([Entity? activeEntity,Duration? dt]) {
+  Result<bool> execute(Entity? activeEntity, Duration? dt, World world) {
     if (!isValidSequence()) {
       return Result.failure(
           errorMessage: "Invalid condition sequence (missing or misplaced logical operator).");
@@ -74,7 +75,7 @@ class ConditionGroupNode extends InputNode {
       if (node is LogicOperatorNode) {
         pendingOperator = node.operator;
       } else {
-        final conditionResult = node.execute(activeEntity);
+        final conditionResult = node.execute(activeEntity, dt, world);
         if (conditionResult.errorMessage != null) {
           return Result.failure(errorMessage: conditionResult.errorMessage);
         }

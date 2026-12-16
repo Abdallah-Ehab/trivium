@@ -19,9 +19,11 @@ enum UIElementType {
 class UiElementManager extends ChangeNotifier {
   Map<String,UIElement> uiElements = {};
   UIElement? _activeUIElement;
-  static final UiElementManager _instance = UiElementManager._internal();
+  static final UiElementManager _instance = UiElementManager.fresh();
   factory UiElementManager() => _instance;
-  UiElementManager._internal() {
+
+  /// A new, separate set of UI elements (see World).
+  UiElementManager.fresh() {
     _activeUIElement = null;
   }
   void addUiElement(String name,UIElement uiElement) {

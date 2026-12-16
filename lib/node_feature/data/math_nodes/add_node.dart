@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/result.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
@@ -63,9 +64,9 @@ class AddNode extends ValueNode {
   }
 
   @override
-  Result execute([Entity? activeEntity, Duration? dt]) {
-    final aVal = valuePlug(1).readNumber(activeEntity) ?? a;
-    final bVal = valuePlug(2).readNumber(activeEntity) ?? b;
+  Result execute(Entity? activeEntity, Duration? dt, World world) {
+    final aVal = valuePlug(1).readNumber(activeEntity, world) ?? a;
+    final bVal = valuePlug(2).readNumber(activeEntity, world) ?? b;
 
     log('aVal is $aVal');
     log('bVal is $bVal');

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/app_config.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/game_error.dart';
 import 'package:scratch_clone/game_scene/inspector_tools_provider.dart';
@@ -35,6 +36,15 @@ class TestApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => GameState()),
         ChangeNotifierProvider(create: (_) => UiElementManager()),
         ChangeNotifierProvider(create: (_) => EntityManager()),
+        // The running game. For now it wraps the same shared managers as the
+        // providers above; later each project gets its own World.
+        Provider(
+          create: (_) => World(
+            entities: EntityManager(),
+            ui: UiElementManager(),
+            errors: GameErrorManager(),
+          ),
+        ),
         ChangeNotifierProvider(create: (_) => ConnectionProvider()),
         ChangeNotifierProvider(create: (_) => NodeComponentIndexProvider(0)),
         ChangeNotifierProvider(create: (_)=> InspectorToolsProvider()),

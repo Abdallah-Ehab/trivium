@@ -1,13 +1,16 @@
 // A broken node fails on every game step. Before, each failure was a new
 // error and a new red message, 60 a second, so the messages never stopped.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/actor_entity.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/game_error.dart';
 import 'package:scratch_clone/node_feature/data/node_component.dart';
 import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/apply_force_node.dart';
 
-GameErrorManager get errors => GameErrorManager();
+/// A new, empty game for every test, so nothing leaks between tests.
+late World world;
+GameErrorManager get errors => world.errors;
 
 /// An entity whose script is Start → Apply Force, with no rigid body, so
 /// the Apply Force node fails ("RigidBodyComponent not found").
@@ -23,13 +26,13 @@ Entity brokenPlayer(String name) {
 void playOneSecond(List<Entity> entities) {
   for (var step = 1; step <= 60; step++) {
     for (final entity in entities) {
-      entity.update(Duration(microseconds: step * 1000000 ~/ 60));
+      entity.update(Duration(microseconds: step * 1000000 ~/ 60), world);
     }
   }
 }
 
 void main() {
-  setUp(() => errors.clearErrors());
+  setUp(() => world = World());
 
   test('a broken node running for a second is one error', () {
     playOneSecond([brokenPlayer('player')]);

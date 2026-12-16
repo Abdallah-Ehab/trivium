@@ -4,6 +4,7 @@ import 'dart:developer';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:scratch_clone/animation_feature/data/animation_controller_component.dart';
 import 'package:scratch_clone/component/component.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/sound_feature/data/audio_manager.dart';
 import 'package:scratch_clone/sound_feature/data/sound_track.dart';
@@ -20,14 +21,14 @@ class SoundControllerComponent extends Component {
   }): tracks = {},transitions = [];
 
   @override
-  void update(Duration dt, {required Entity activeEntity}) {
+  void update(Duration dt, {required Entity activeEntity, required World world}) {
     if(transitions.isEmpty){
       if(tracks.isNotEmpty){
         play(tracks.keys.first);
       }
     }
     for (final transition in transitions) {
-      transition.execute(activeEntity,soundComponent: this);
+      transition.execute(activeEntity, world, soundComponent: this);
     }
     
     notifyListeners();

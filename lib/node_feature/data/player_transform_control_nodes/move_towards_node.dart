@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
@@ -53,9 +54,9 @@ class MoveTowardsNode extends ValueNode{
   }
 
   @override
-  StepResult run(Entity entity, Duration gameTime) {
-    final targetXValue = valuePlug(2).readNumber(entity) ?? targetX;
-    final targetYValue = valuePlug(3).readNumber(entity) ?? targetY;
+  StepResult run(Entity entity, Duration gameTime, World world) {
+    final targetXValue = valuePlug(2).readNumber(entity, world) ?? targetX;
+    final targetYValue = valuePlug(3).readNumber(entity, world) ?? targetY;
 
     // The first step only notes the time; moving starts on the next one.
     if (_lastUpdate == null) {

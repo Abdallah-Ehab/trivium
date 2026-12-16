@@ -1,7 +1,7 @@
 import 'dart:ui';
 import 'package:scratch_clone/component/component.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
-import 'package:scratch_clone/game_error.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/interpreter/chain_runner.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
@@ -139,10 +139,10 @@ class NodeComponent extends Component {
   final _script = ChainRunner();
 
   @override
-  void update(Duration dt, {required Entity activeEntity}) {
-    if (_script.step(startNode, activeEntity, dt)
+  void update(Duration dt, {required Entity activeEntity, required World world}) {
+    if (_script.step(startNode, activeEntity, dt, world)
         case Failed(:final message, :final node)) {
-      GameErrorManager().reportError(message, node: node);
+      world.errors.reportError(message, node: node);
     }
     notifyListeners();
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:provider/provider.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/interpreter/chain_runner.dart';
@@ -44,12 +45,12 @@ class IfNode extends InputOutputNode {
   ElseNode? get _else => child is ElseNode ? child as ElseNode : null;
 
   @override
-  StepResult run(Entity entity, Duration gameTime) {
+  StepResult run(Entity entity, Duration gameTime, World world) {
     if (_conditionWasTrue == null) {
       if (input == null) {
         _conditionWasTrue = true; // no condition: always run the body
       } else {
-        final condition = input!.execute(entity, gameTime);
+        final condition = input!.execute(entity, gameTime, world);
         if (condition.errorMessage != null) {
           return Failed(condition.errorMessage!, input!);
         }
@@ -61,7 +62,7 @@ class IfNode extends InputOutputNode {
     }
 
     final chosenBody = _conditionWasTrue! ? output : _else?.output;
-    return switch (_body.step(chosenBody, entity, gameTime)) {
+    return switch (_body.step(chosenBody, entity, gameTime, world)) {
       // Skip over the Else: it belongs to this If.
       Done() => Done(_else != null ? _else!.child : child),
       final other => other,

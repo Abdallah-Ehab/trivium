@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/result.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
-import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
 import 'package:scratch_clone/node_feature/data/node_types.dart';
@@ -55,15 +55,15 @@ class GetPropertyFromEntityNode extends ValueNode {
     notifyListeners();
   }
 
-  dynamic _getPropertyValue() {
-    final entity = EntityManager().getActorByName(entityName);
+  dynamic _getPropertyValue(World world) {
+    final entity = world.entities.getActorByName(entityName);
     if (entity == null) return null;
     return entity.getProperty(selectedProperty);
   }
 
   @override
-  Result execute([Entity? activeEntity,Duration? dt]) {
-    final value = _getPropertyValue();
+  Result execute(Entity? activeEntity, Duration? dt, World world) {
+    final value = _getPropertyValue(world);
 
     if (selectedProperty == Property.position && value is Offset) {
       (connectionPoints[0] as ValueConnectionPoint).value = value.dx;

@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/result.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/node_feature/data/node_component.dart';
@@ -531,11 +532,11 @@ class ValueConnectionPoint extends ConnectionPointModel {
   /// Fetches the value arriving on this input plug through its wire, by
   /// running the node at the other end. Returns null when nothing is wired in,
   /// and that node's failure when it fails.
-  Result? read([Entity? activeEntity]) {
+  Result? read(Entity? activeEntity, World world) {
     final source = sourcePoint;
     if (source == null) return null;
 
-    final result = source.ownerNode.execute(activeEntity);
+    final result = source.ownerNode.execute(activeEntity, null, world);
     if (result.errorMessage != null) return result;
 
     // A node with several output plugs (Get Property set to position) returns
@@ -551,9 +552,9 @@ class ValueConnectionPoint extends ConnectionPointModel {
 
   /// Like [read], for plugs that expect a number. Returns null when nothing
   /// is wired in, the node at the other end fails, or it gives no number, so
-  /// a node can write `plug.readNumber(entity) ?? typedValue`.
-  double? readNumber([Entity? activeEntity]) {
-    final value = read(activeEntity)?.result;
+  /// a node can write `plug.readNumber(entity, world) ?? typedValue`.
+  double? readNumber(Entity? activeEntity, World world) {
+    final value = read(activeEntity, world)?.result;
     return value is num ? value.toDouble() : null;
   }
 

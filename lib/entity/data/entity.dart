@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:scratch_clone/camera_feature/data/camera_entity.dart';
 import 'package:scratch_clone/component/component.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/entity/data/light_entity.dart';
 import 'package:scratch_clone/node_feature/data/node_component.dart';
@@ -142,18 +143,18 @@ abstract class Entity with ChangeNotifier {
     notifyListeners();
   }
 
-  void update(Duration dt) {
-    getComponent<ColliderComponent>()?.update(dt, activeEntity: this);
+  void update(Duration dt, World world) {
+    getComponent<ColliderComponent>()?.update(dt, activeEntity: this, world: world);
     if(getComponent<RigidBodyComponent>() != null ){
       if(getComponent<RigidBodyComponent>()!.isActive){
 
-    getComponent<RigidBodyComponent>()?.update(dt, activeEntity: this);
+    getComponent<RigidBodyComponent>()?.update(dt, activeEntity: this, world: world);
       }
     }
     components.forEach((type, list) {
       if (type == RigidBodyComponent || type == ColliderComponent) return;
       for (final component in list) {
-        component.update(dt, activeEntity: this);
+        component.update(dt, activeEntity: this, world: world);
       }
     });
     

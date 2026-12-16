@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:scratch_clone/core/result.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/flow_control_nodes/logic_element.dart';
@@ -27,7 +28,7 @@ class LogicOperatorNode extends LogicElementNode {
   }) : super(connectionPoints: []);
 
   @override
-  Result<bool> execute([Entity? activeEntity, Duration? dt]) {
+  Result<bool> execute(Entity? activeEntity, Duration? dt, World world) {
     throw UnimplementedError("OperatorNode does not execute alone.");
   }
 

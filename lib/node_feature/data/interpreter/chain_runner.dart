@@ -1,3 +1,4 @@
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
 
@@ -16,7 +17,7 @@ class ChainRunner {
   /// Runs from where it stopped (or from [first]) until a node is still
   /// running ([Running]), a node breaks ([Failed]), or the chain ends
   /// ([Done]). After the end, the next call starts again from [first].
-  StepResult step(NodeModel? first, Entity entity, Duration gameTime) {
+  StepResult step(NodeModel? first, Entity entity, Duration gameTime, World world) {
     _current ??= first;
     var nodesRun = 0;
 
@@ -30,7 +31,7 @@ class ChainRunner {
             node);
       }
 
-      switch (node.run(entity, gameTime)) {
+      switch (node.run(entity, gameTime, world)) {
         case Running():
           return const Running();
         case final Failed failed:

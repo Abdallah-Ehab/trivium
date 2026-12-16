@@ -1,6 +1,7 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:flutter/cupertino.dart';
 import 'package:scratch_clone/animation_feature/data/animation_controller_component.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/node_component.dart';
 import 'package:scratch_clone/physics_feature/data/collider_component.dart';
@@ -19,7 +20,9 @@ abstract class Component with ChangeNotifier {
    Map<String, dynamic> toJson();
 
 
-  void update(Duration dt, {required Entity activeEntity});
+  /// One game step. [world] is the running game: other entities, global
+  /// variables, errors.
+  void update(Duration dt, {required Entity activeEntity, required World world});
 
   void reset();
 

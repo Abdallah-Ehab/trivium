@@ -8,6 +8,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/actor_entity.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/entity/data/entity_manager.dart';
@@ -23,6 +24,9 @@ import 'package:scratch_clone/node_feature/data/variable_related_nodes/get_varia
 import 'package:scratch_clone/node_feature/data/variable_related_nodes/set_variable_node.dart';
 
 // Socket positions in each node's connectionPoints list.
+/// A new, empty game for every test, so nothing leaks between tests.
+late World world;
+
 ValueConnectionPoint socket(NodeModel node, int index) =>
     node.connectionPoints[index] as ValueConnectionPoint;
 
@@ -37,7 +41,7 @@ const spawnAtY = 3;
 /// Adds an actor that Get Property nodes can find by name, at (7, 11).
 ActorEntity addTargetActor(String name) {
   final target = newEntity(name: name)..position = const Offset(7, 11);
-  EntityManager().addEntity(EntityType.actors, target.name, target);
+  world.entities.addEntity(EntityType.actors, target.name, target);
   return target;
 }
 
@@ -81,17 +85,19 @@ NodeComponent saveAndLoad(NodeComponent component) {
 }
 
 void main() {
+  setUp(() => world = World());
+
   group('evaluating value wires', () {
     test('a typed value is used when nothing is wired in', () {
       final add = AddNode(a: 2, b: 3);
-      expect(add.execute(newEntity()).result, 5);
+      expect(add.execute(newEntity(), null, world).result, 5);
     });
 
     test('a wired value replaces the typed one, through a chain of nodes', () {
       final script = buildScoreScript();
       final entity = newEntity();
 
-      final result = script.set.execute(entity);
+      final result = script.set.execute(entity, null, world);
 
       expect(result.errorMessage, isNull);
       expect(entity.variables['score'], 20); // (2 + 3) * 4
@@ -102,13 +108,13 @@ void main() {
       // Its execute() returns [x, y]; the reader picks by the SOURCE socket's index.
       final target = newEntity(name: 'value_wires_target')
         ..position = const Offset(7, 11);
-      EntityManager().addEntity(EntityType.actors, target.name, target);
+      world.entities.addEntity(EntityType.actors, target.name, target);
 
       final getPosition = GetPropertyFromEntityNode(entityName: target.name);
       final add = AddNode(b: 100);
       wire(socket(getPosition, getPropertyY), socket(add, addA));
 
-      expect(add.execute(newEntity()).result, 111); // y + 100
+      expect(add.execute(newEntity(), null, world).result, 111); // y + 100
     });
   });
 
@@ -117,7 +123,7 @@ void main() {
       final loaded = saveAndLoad(buildScoreScript().component);
       final entity = newEntity();
 
-      nodeOfType<SetVariableNode>(loaded).execute(entity);
+      nodeOfType<SetVariableNode>(loaded).execute(entity, null, world);
 
       expect(entity.variables['score'], 20);
     });
@@ -162,7 +168,7 @@ void main() {
       final copy = buildScoreScript().component.copy();
       final entity = newEntity();
 
-      nodeOfType<SetVariableNode>(copy).execute(entity);
+      nodeOfType<SetVariableNode>(copy).execute(entity, null, world);
 
       expect(entity.variables['score'], 20);
     });
@@ -197,7 +203,7 @@ void main() {
       expect(socket(original.mul, mulA).sourcePoint,
           same(socket(original.add, addResult)));
       final entity = newEntity();
-      original.set.execute(entity);
+      original.set.execute(entity, null, world);
       expect(entity.variables['score'], 20);
     });
 
@@ -205,7 +211,7 @@ void main() {
       final copyOfCopy = buildScoreScript().component.copy().copy();
       final entity = newEntity();
 
-      nodeOfType<SetVariableNode>(copyOfCopy).execute(entity);
+      nodeOfType<SetVariableNode>(copyOfCopy).execute(entity, null, world);
 
       expect(entity.variables['score'], 20);
     });
@@ -213,8 +219,8 @@ void main() {
 
   group('reading a plug (read / readNumber)', () {
     test('an unwired plug gives nothing', () {
-      expect(AddNode().valuePlug(addA).read(newEntity()), isNull);
-      expect(AddNode().valuePlug(addA).readNumber(newEntity()), isNull);
+      expect(AddNode().valuePlug(addA).read(newEntity(), world), isNull);
+      expect(AddNode().valuePlug(addA).readNumber(newEntity(), world), isNull);
     });
 
     test('the plug the wire comes FROM decides which value is unpacked', () {
@@ -225,7 +231,7 @@ void main() {
       final add = AddNode(a: 100);
       wire(socket(getPosition, getPropertyX), socket(add, addB));
 
-      expect(add.execute(newEntity()).result, 107); // 100 + x
+      expect(add.execute(newEntity(), null, world).result, 107); // 100 + x
     });
 
     test('a wire that carries no number falls back to the typed value', () {
@@ -234,7 +240,7 @@ void main() {
       final add = AddNode(a: 2, b: 3);
       wire(socket(getLabel, getVariableOutput), socket(add, addA));
 
-      expect(add.execute(entity).result, 5); // 'hello' is not a number
+      expect(add.execute(entity, null, world).result, 5); // 'hello' is not a number
     });
   });
 
@@ -242,16 +248,16 @@ void main() {
     test('Spawn At unpacks by the plug the wire comes from', () {
       // Before: wiring x into Spawn At's y plug spawned at the player's y.
       final target = addTargetActor('spawn_target');
-      EntityManager().addPrefab(
+      world.entities.addPrefab(
           'value_wires_bullet', newEntity(name: 'value_wires_bullet'));
       final getPosition = GetPropertyFromEntityNode(entityName: target.name);
       final spawn = SpawnAtNode(prefabName: 'value_wires_bullet', x: 50);
       wire(socket(getPosition, getPropertyX), socket(spawn, spawnAtY));
 
-      spawn.execute(newEntity());
-      EntityManager().update(Duration.zero); // spawns happen at end of frame
+      spawn.execute(newEntity(), null, world);
+      world.step(Duration.zero); // spawns happen at end of frame
 
-      final bullets = EntityManager()
+      final bullets = world.entities
           .getEntitiesByType(EntityType.actors)
           .values
           .where((e) => e.name.startsWith('value_wires_bullet'));
@@ -267,7 +273,7 @@ void main() {
       wire(socket(getWidth, getPropertyX), socket(set, setVariableInput));
       final entity = newEntity();
 
-      set.execute(entity);
+      set.execute(entity, null, world);
 
       expect(entity.variables['score'], 100);
     });
@@ -277,7 +283,7 @@ void main() {
       final set = SetVariableNode(variableName: 'score');
       wire(socket(getMissing, getVariableOutput), socket(set, setVariableInput));
 
-      final result = set.execute(newEntity());
+      final result = set.execute(newEntity(), null, world);
 
       expect(result.errorMessage, contains('not_declared'));
     });
@@ -286,7 +292,7 @@ void main() {
       final set = SetVariableNode(variableName: 'score', value: 42);
       final entity = newEntity();
 
-      set.execute(entity);
+      set.execute(entity, null, world);
 
       expect(entity.variables['score'], 42);
     });
@@ -299,7 +305,7 @@ void main() {
       wire(socket(getPosition, getPropertyY), socket(teleport, teleportY));
       final entity = newEntity();
 
-      teleport.execute(entity);
+      teleport.execute(entity, null, world);
 
       expect(entity.position, const Offset(7, 11));
     });

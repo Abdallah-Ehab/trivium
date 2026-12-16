@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/result.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
-import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
 import 'package:scratch_clone/node_feature/data/node_types.dart';
@@ -38,13 +38,13 @@ class DetectCollisionNode extends InputNode {
   }
 
   @override
-   Result<bool> execute([Entity? activeEntity,Duration? dt]) {
+   Result<bool> execute(Entity? activeEntity, Duration? dt, World world) {
     if (activeEntity == null) {
       hasError = true;
       return Result.failure(errorMessage: "No active entity.");
     }
 
-    final targets = EntityManager().getActorByTag(tag);
+    final targets = world.entities.getActorByTag(tag);
     if (targets == null || targets.isEmpty) {
       hasError = true;
       return Result.success(result: false); // No targets = no collision

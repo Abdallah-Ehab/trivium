@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/interpreter/chain_runner.dart';
@@ -36,7 +37,7 @@ class WhileNode extends InputOutputNode {
   /// game keeps drawing while a loop runs, and a loop that never ends can't
   /// freeze it.
   @override
-  StepResult run(Entity entity, Duration gameTime) {
+  StepResult run(Entity entity, Duration gameTime, World world) {
     if (input == null) {
       return Failed('WhileNode is missing a condition input.', this);
     }
@@ -45,7 +46,7 @@ class WhileNode extends InputOutputNode {
     }
 
     if (!_inPass) {
-      final condition = input!.execute(entity, gameTime);
+      final condition = input!.execute(entity, gameTime, world);
       if (condition.errorMessage != null) {
         return Failed(condition.errorMessage!, input!);
       }
@@ -56,7 +57,7 @@ class WhileNode extends InputOutputNode {
       _inPass = true;
     }
 
-    final pass = _body.step(output, entity, gameTime);
+    final pass = _body.step(output, entity, gameTime, world);
     if (pass is Done) {
       _inPass = false;
       return const Running(); // check the condition again next step

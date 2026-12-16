@@ -2,9 +2,9 @@
 // way a user would in the node editor, runs it for some game steps (60 a
 // second), and checks what the entity did.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/actor_entity.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
-import 'package:scratch_clone/game_error.dart';
 import 'package:scratch_clone/node_feature/data/flow_control_nodes/else_node.dart';
 import 'package:scratch_clone/node_feature/data/flow_control_nodes/if_node.dart';
 import 'package:scratch_clone/node_feature/data/flow_control_nodes/simple_condition_node.dart';
@@ -18,6 +18,9 @@ import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/m
 import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/move_node.dart';
 import 'package:scratch_clone/node_feature/data/time_related_nodes/wait_for_node.dart';
 import 'package:scratch_clone/node_feature/data/variable_related_nodes/incerement_variable_node.dart';
+
+/// A new, empty game for every test, so nothing leaks between tests.
+late World world;
 
 /// Connects [nodes] one under the other, like snapping blocks together, and
 /// returns the first one.
@@ -56,12 +59,12 @@ Entity player(List<NodeModel> nodes, {Map<String, dynamic>? variables}) {
 /// Runs [entity] for [steps] game steps, continuing from [from] steps.
 void play(Entity entity, int steps, {int from = 0}) {
   for (var step = from + 1; step <= from + steps; step++) {
-    entity.update(Duration(microseconds: step * 1000000 ~/ 60));
+    entity.update(Duration(microseconds: step * 1000000 ~/ 60), world);
   }
 }
 
 void main() {
-  setUp(() => GameErrorManager().clearErrors());
+  setUp(() => world = World());
 
   group('If and Else', () {
     test('a true If runs only its own body, never the Else', () {
@@ -182,7 +185,7 @@ void main() {
 
     play(entity, 3);
 
-    expect(GameErrorManager().errors, hasLength(1));
-    expect(GameErrorManager().errors.single.node, same(broken));
+    expect(world.errors.errors, hasLength(1));
+    expect(world.errors.errors.single.node, same(broken));
   });
 }

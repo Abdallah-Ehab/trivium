@@ -2,6 +2,7 @@
 // step clock, the game took one step per screen frame, so on a 120 Hz phone
 // everything moved and fell twice as fast as on a 60 Hz laptop.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/core/fixed_step_clock.dart';
 import 'package:scratch_clone/entity/data/actor_entity.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
@@ -10,7 +11,9 @@ import 'package:scratch_clone/node_feature/data/node_component.dart';
 import 'package:scratch_clone/node_feature/data/player_transform_control_nodes/move_node.dart';
 import 'package:scratch_clone/physics_feature/data/rigid_body_component.dart';
 
-EntityManager get scene => EntityManager();
+/// A new, empty game for every test, so nothing leaks between tests.
+late World world;
+EntityManager get scene => world.entities;
 
 /// Plays the scene for [seconds] on a screen running at [hz], the way the
 /// full-screen game view does.
@@ -18,7 +21,7 @@ void play({required int hz, double seconds = 1}) {
   final clock = FixedStepClock();
   for (var frame = 1; frame <= seconds * hz; frame++) {
     clock.advance(
-        Duration(microseconds: (frame * 1000000 / hz).round()), scene.update);
+        Duration(microseconds: (frame * 1000000 / hz).round()), world.step);
   }
 }
 
@@ -31,7 +34,7 @@ Entity addActor(String name) {
 
 /// Where an entity ends up after one second on a [hz] screen.
 Offset positionAfterOneSecond(int hz, void Function(Entity) setUp) {
-  scene.clearProject();
+  world = World();
   final entity = addActor('player');
   setUp(entity);
   play(hz: hz);

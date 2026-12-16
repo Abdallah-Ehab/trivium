@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:scratch_clone/animation_feature/data/animation_controller_component.dart';
 import 'package:scratch_clone/camera_feature/data/camera_entity.dart';
 import 'package:scratch_clone/component/component.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:uuid/uuid.dart';
 import 'dart:async';
@@ -26,7 +27,7 @@ class EntityManager extends ChangeNotifier {
 
   Entity? _activeEntity;
   CameraEntity? _activeCamera;
-  static final EntityManager _instance = EntityManager._internal();
+  static final EntityManager _instance = EntityManager.fresh();
   factory EntityManager() => _instance;
 
   // Prefab stuff
@@ -107,7 +108,8 @@ class EntityManager extends ChangeNotifier {
     notifyListeners();
   }
 
-  EntityManager._internal() {
+  /// A new, separate scene with only the editor camera (see World).
+  EntityManager.fresh() {
     _emptyScene();
   }
 
@@ -286,16 +288,16 @@ class EntityManager extends ChangeNotifier {
   
   List<Entity> get removedEntities => List.unmodifiable(_removedEntities);
 
-  void update(Duration dt) {
+  void update(Duration dt, World world) {
     for (var type in _entities.values) {
       for (var entity in type.values) {
-        entity.update(dt);
+        entity.update(dt, world);
       }
     }
 
     // Update entities being destroyed (they stay in scene during animation)
     for (var entity in _entitiesBeingDestroyed) {
-      entity.update(dt);
+      entity.update(dt, world);
     }
 
     // This is deferred for prefab to prevent conflicts and performance issues 

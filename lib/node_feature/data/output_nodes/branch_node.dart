@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/interpreter/chain_runner.dart';
@@ -29,8 +30,8 @@ class BranchNode extends OutputNode {
   final _chain = ChainRunner();
 
   @override
-  StepResult run(Entity entity, Duration gameTime) =>
-      _chain.step(child, entity, gameTime);
+  StepResult run(Entity entity, Duration gameTime, World world) =>
+      _chain.step(child, entity, gameTime, world);
 
   @override
   void reset() => _chain.reset();

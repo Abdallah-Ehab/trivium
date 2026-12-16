@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:scratch_clone/core/result.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
-import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/flow_control_nodes/logic_element.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
@@ -24,13 +24,13 @@ class InternalConditionNode extends LogicElementNode with HasOutput {
 
   @override
   @override
-Result<bool> execute([Entity? activeEntity, Duration? dt]) {
+Result<bool> execute(Entity? activeEntity, Duration? dt, World world) {
   if (firstOperand == null || secondOperand == null || comparisonOperator.isEmpty) {
     return Result.failure(errorMessage: "Missing operand or operator.");
   }
 
-  final parsed1 = _parseValue(firstOperand, activeEntity);
-  final parsed2 = _parseValue(secondOperand, activeEntity);
+  final parsed1 = _parseValue(firstOperand, activeEntity, world);
+  final parsed2 = _parseValue(secondOperand, activeEntity, world);
 
   switch (comparisonOperator) {
     case '==':
@@ -62,7 +62,7 @@ Result<bool> execute([Entity? activeEntity, Duration? dt]) {
   return Result.failure(errorMessage: "Invalid comparison or incompatible types.");
 }
 
-  dynamic _parseValue(dynamic val, Entity? entity) {
+  dynamic _parseValue(dynamic val, Entity? entity, World world) {
   if (val is bool) return val;
 
   if (val is String) {
@@ -83,8 +83,8 @@ Result<bool> execute([Entity? activeEntity, Duration? dt]) {
       }
 
       // Normal variable lookup
-      if(EntityManager().globalVariables.containsKey(val)){
-        return EntityManager().globalVariables[val];
+      if(world.entities.globalVariables.containsKey(val)){
+        return world.entities.globalVariables[val];
       }
       if (entity.variables.containsKey(val)) {
         return entity.variables[val];

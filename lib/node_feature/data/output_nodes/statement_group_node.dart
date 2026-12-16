@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
@@ -45,10 +46,10 @@ class StatementGroupNode extends OutputNode {
   }
 
   @override
-  StepResult run(Entity entity, Duration gameTime) {
+  StepResult run(Entity entity, Duration gameTime, World world) {
     while (_currentStatementIndex < statements.length) {
       final node = statements[_currentStatementIndex];
-      switch (node.run(entity, gameTime)) {
+      switch (node.run(entity, gameTime, world)) {
         case Running():
           return const Running(); // stay on this statement
         case final Failed failed:

@@ -2,8 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:scratch_clone/core/result.dart';
+import 'package:scratch_clone/core/world.dart';
 import 'package:scratch_clone/entity/data/entity.dart';
-import 'package:scratch_clone/entity/data/entity_manager.dart';
 import 'package:scratch_clone/node_feature/data/connection_point_model.dart';
 import 'package:scratch_clone/node_feature/data/node_model.dart';
 import 'package:scratch_clone/node_feature/data/node_types.dart';
@@ -57,11 +57,11 @@ class SpawnAtNode extends ValueNode {
   }
 
   @override
-  Result execute([Entity? activeEntity,Duration? dt]) {
-    final valX = valuePlug(2).readNumber(activeEntity) ?? x;
-    final valY = valuePlug(3).readNumber(activeEntity) ?? y;
+  Result execute(Entity? activeEntity, Duration? dt, World world) {
+    final valX = valuePlug(2).readNumber(activeEntity, world) ?? x;
+    final valY = valuePlug(3).readNumber(activeEntity, world) ?? y;
     
-    EntityManager().spawnPrefabAtPosition(prefabName, Offset(valX, valY));
+    world.entities.spawnPrefabAtPosition(prefabName, Offset(valX, valY));
   
     return Result.success();
   }
